@@ -1,0 +1,454 @@
+/* ==========================================================================
+   Worship Lyrics Studio — Real-Time Live Sync Engine
+   Same-browser multi-window sync via BroadcastChannel + localStorage fallback
+   Compatible with static hosting (GitHub Pages) — no backend required.
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const WLS = (global.WLS = global.WLS || {});
+
+  const CHANNEL_NAME = 'wls_live_sync_v1';
+  const LEGACY_CHANNEL_NAME = 'wls_stage_sync';
+  const STATE_KEY = 'wls_live_state_v1';
+  const HEARTBEAT_KEY = 'wls_live_heartbeat_v1';
+  const HEARTBEAT_TTL_MS = 6500;
+
+  function createDefaultCountdown() {
+    return {
+      durationSeconds: 300, // 05:00 default
+      remainingSeconds: 300,
+      status: 'idle', // 'idle' | 'running' | 'paused' | 'completed'
+      endAt: null,
+      title: 'Worship Service Begins In',
+      completionMessage: 'Service Is Beginning • Praise the Lord!',
+      visualAlertOnFinish: true,
+      showOnProjector: false
+    };
+  }
+
+  function createDefaultLiveState() {
+    return {
+      version: 1,
+      updatedAt: Date.now(),
+      contentKind: 'lyrics', // 'lyrics' | 'announcement' | 'bible' | 'countdown'
+      screenMode: 'live', // 'live' | 'blank' | 'clear' | 'logo'
+      currentSlide: null,
+      nextSlide: null,
+      slideNumber: 0,
+      totalSlides: 0,
+      songTitle: 'No Song Selected',
+      sectionLabel: '',
+      upcomingSongTitle: '',
+      deckModeLabel: 'Ready',
+      fontZoom: 1,
+      bgScrim: 0.35,
+      showLowerThird: false,
+      lowerThirdText: '',
+      churchName: 'Grace Sanctuary',
+      churchLogo: 'assets/icons/logo.svg',
+      countdown: createDefaultCountdown()
+    };
+  }
+
+  function computeCountdownRemaining(cd) {
+    if (!cd) return 300;
+    if (cd.status === 'running' && cd.endAt) {
+      return Math.max(0, Math.ceil((cd.endAt - Date.now()) / 1000));
+    }
+    if (cd.status === 'completed') return 0;
+    return Math.max(0, Number(cd.remainingSeconds ?? cd.durationSeconds ?? 300));
+  }
+
+  function safeParse(raw) {
+    try {
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const LiveSync = {
+    role: 'operator',
+    windowId: `win_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    channel: null,
+    legacyChannel: null,
+    state: createDefaultLiveState(),
+    listeners: new Set(),
+    connectionListeners: new Set(),
+    projectorWindow: null,
+    stageWindow: null,
+    heartbeats: { projector: 0, stage: 0, operator: 0 },
+    heartbeatTimer: null,
+    monitorTimer: null,
+    initialized: false,
+
+    init(role = 'operator') {
+      this.role = role;
+      this.loadStateFromStorage();
+      this.loadHeartbeatsFromStorage();
+
+      if (!this.initialized) {
+        this.initialized = true;
+        if (typeof global.BroadcastChannel === 'function') {
+          this.channel = new global.BroadcastChannel(CHANNEL_NAME);
+          this.channel.onmessage = (event) => this.handleChannelMessage(event.data);
+
+          if (role === 'operator') {
+            this.legacyChannel = new global.BroadcastChannel(LEGACY_CHANNEL_NAME);
+          }
+        }
+
+        global.addEventListener('storage', (e) => {
+          if (e.key === STATE_KEY && e.newValue) {
+            const incoming = safeParse(e.newValue);
+            if (incoming && (!this.state || incoming.updatedAt >= (this.state.updatedAt || 0))) {
+              this.state = this.normalizeState(incoming);
+              this.emitState();
+            }
+          } else if (e.key === HEARTBEAT_KEY && e.newValue) {
+            const hb = safeParse(e.newValue);
+            if (hb) {
+              this.mergeHeartbeats(hb);
+              this.emitConnectionStatus();
+            }
+          }
+        });
+      }
+
+      if (role === 'operator') {
+        this.startOperatorMonitor();
+        this.postEnvelope({ type: 'PING', from: this.windowId, ts: Date.now() });
+      } else {
+        this.startDisplayHeartbeat(role);
+        this.requestSync();
+      }
+
+      return this.state;
+    },
+
+    normalizeState(raw) {
+      const base = createDefaultLiveState();
+      const merged = Object.assign({}, base, raw || {});
+      merged.countdown = Object.assign({}, createDefaultCountdown(), (raw && raw.countdown) || {});
+      return merged;
+    },
+
+    loadStateFromStorage() {
+      const parsed = safeParse(localStorage.getItem(STATE_KEY));
+      if (parsed) {
+        this.state = this.normalizeState(parsed);
+      }
+      return this.state;
+    },
+
+    saveStateToStorage() {
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(this.state));
+      } catch (err) {
+        console.warn('LiveSync localStorage state save failed:', err);
+      }
+    },
+
+    loadHeartbeatsFromStorage() {
+      const parsed = safeParse(localStorage.getItem(HEARTBEAT_KEY));
+      if (parsed) this.mergeHeartbeats(parsed);
+    },
+
+    mergeHeartbeats(hb) {
+      ['operator', 'projector', 'stage'].forEach((k) => {
+        if (hb[k] && hb[k] > (this.heartbeats[k] || 0)) {
+          this.heartbeats[k] = hb[k];
+        }
+      });
+    },
+
+    recordHeartbeat(role, ts = Date.now()) {
+      this.heartbeats[role] = ts;
+      try {
+        const cur = safeParse(localStorage.getItem(HEARTBEAT_KEY)) || {};
+        cur[role] = ts;
+        localStorage.setItem(HEARTBEAT_KEY, JSON.stringify(cur));
+      } catch (_) {}
+      this.emitConnectionStatus();
+    },
+
+    postEnvelope(envelope) {
+      if (this.channel) {
+        try {
+          this.channel.postMessage(envelope);
+        } catch (_) {}
+      }
+    },
+
+    handleChannelMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.from === this.windowId) return;
+
+      switch (msg.type) {
+        case 'STATE_UPDATE':
+          if (msg.payload) {
+            this.state = this.normalizeState(msg.payload);
+            this.emitState();
+          }
+          break;
+        case 'HELLO':
+          if (msg.role) {
+            this.recordHeartbeat(msg.role, msg.ts || Date.now());
+          }
+          if (this.role === 'operator') {
+            this.postEnvelope({
+              type: 'STATE_UPDATE',
+              from: this.windowId,
+              payload: this.state
+            });
+          }
+          break;
+        case 'PING':
+          if (this.role !== 'operator') {
+            this.postEnvelope({
+              type: 'HELLO',
+              role: this.role,
+              from: this.windowId,
+              ts: Date.now()
+            });
+          }
+          break;
+        case 'REQUEST_SYNC':
+          if (this.role === 'operator') {
+            this.postEnvelope({
+              type: 'STATE_UPDATE',
+              from: this.windowId,
+              payload: this.state
+            });
+          }
+          break;
+        case 'GOODBYE':
+          if (msg.role && this.role === 'operator') {
+            this.heartbeats[msg.role] = 0;
+            try {
+              const cur = safeParse(localStorage.getItem(HEARTBEAT_KEY)) || {};
+              cur[msg.role] = 0;
+              localStorage.setItem(HEARTBEAT_KEY, JSON.stringify(cur));
+            } catch (_) {}
+            this.emitConnectionStatus();
+          }
+          break;
+      }
+    },
+
+    startOperatorMonitor() {
+      clearInterval(this.monitorTimer);
+      this.monitorTimer = setInterval(() => {
+        this.recordHeartbeat('operator');
+        this.loadHeartbeatsFromStorage();
+        this.postEnvelope({ type: 'PING', from: this.windowId, ts: Date.now() });
+        this.emitConnectionStatus();
+      }, 2200);
+    },
+
+    startDisplayHeartbeat(role) {
+      const sendHello = () => {
+        const now = Date.now();
+        this.recordHeartbeat(role, now);
+        this.postEnvelope({ type: 'HELLO', role, from: this.windowId, ts: now });
+      };
+      sendHello();
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = setInterval(sendHello, 2000);
+
+      global.addEventListener('beforeunload', () => {
+        this.postEnvelope({ type: 'GOODBYE', role, from: this.windowId, ts: Date.now() });
+      });
+    },
+
+    requestSync() {
+      this.loadStateFromStorage();
+      this.emitState();
+      this.postEnvelope({ type: 'REQUEST_SYNC', role: this.role, from: this.windowId, ts: Date.now() });
+    },
+
+    subscribe(fn) {
+      this.listeners.add(fn);
+      try {
+        fn(this.state);
+      } catch (_) {}
+      return () => this.listeners.delete(fn);
+    },
+
+    subscribeConnection(fn) {
+      this.connectionListeners.add(fn);
+      try {
+        fn(this.getConnectionStatus());
+      } catch (_) {}
+      return () => this.connectionListeners.delete(fn);
+    },
+
+    emitState() {
+      this.listeners.forEach((fn) => {
+        try {
+          fn(this.state);
+        } catch (err) {
+          console.error('LiveSync listener error:', err);
+        }
+      });
+    },
+
+    emitConnectionStatus() {
+      const status = this.getConnectionStatus();
+      this.connectionListeners.forEach((fn) => {
+        try {
+          fn(status);
+        } catch (_) {}
+      });
+    },
+
+    getConnectionStatus() {
+      const now = Date.now();
+      this.loadHeartbeatsFromStorage();
+      const projHandleOpen = Boolean(this.projectorWindow && !this.projectorWindow.closed);
+      const stageHandleOpen = Boolean(this.stageWindow && !this.stageWindow.closed);
+      const projAge = this.heartbeats.projector ? now - this.heartbeats.projector : Infinity;
+      const stageAge = this.heartbeats.stage ? now - this.heartbeats.stage : Infinity;
+
+      return {
+        broadcastSupported: typeof global.BroadcastChannel === 'function',
+        projectorConnected: projHandleOpen || projAge <= HEARTBEAT_TTL_MS,
+        stageConnected: stageHandleOpen || stageAge <= HEARTBEAT_TTL_MS,
+        projectorAgeMs: projAge,
+        stageAgeMs: stageAge
+      };
+    },
+
+    publishState(partial = {}) {
+      const next = Object.assign({}, this.state, partial, {
+        version: (this.state.version || 0) + 1,
+        updatedAt: Date.now()
+      });
+      if (partial.countdown) {
+        next.countdown = Object.assign({}, this.state.countdown, partial.countdown);
+      }
+      if (WLS.Storage) {
+        const settings = WLS.Storage.getSettings();
+        next.churchName = next.churchName || settings.churchName || 'Grace Sanctuary';
+        next.churchLogo = next.churchLogo || settings.logo || 'assets/icons/logo.svg';
+      }
+
+      this.state = next;
+      this.saveStateToStorage();
+      this.postEnvelope({
+        type: 'STATE_UPDATE',
+        from: this.windowId,
+        payload: this.state
+      });
+
+      // Mirror basic slide state to legacy BroadcastChannel so any legacy popout stays updated too
+      if (this.legacyChannel && next.currentSlide) {
+        try {
+          this.legacyChannel.postMessage({
+            slide: next.currentSlide,
+            mode: next.screenMode === 'blank' ? 'blackout' : next.screenMode,
+            fontZoom: next.fontZoom,
+            bgScrim: next.bgScrim,
+            showLowerThird: next.showLowerThird,
+            lowerThirdText: next.lowerThirdText,
+            churchName: next.churchName,
+            churchLogo: next.churchLogo
+          });
+        } catch (_) {}
+      }
+
+      this.emitState();
+      return this.state;
+    },
+
+    publishCountdown(partialCountdown = {}, extra = {}) {
+      return this.publishState(
+        Object.assign({}, extra, {
+          countdown: Object.assign({}, this.state.countdown, partialCountdown)
+        })
+      );
+    },
+
+    setScreenMode(mode) {
+      const normalized = mode === 'blackout' ? 'blank' : mode;
+      return this.publishState({ screenMode: normalized });
+    },
+
+    restoreScreen() {
+      const countdown = Object.assign({}, this.state.countdown, { showOnProjector: false });
+      return this.publishState({
+        screenMode: 'live',
+        countdown
+      });
+    },
+
+    openProjectorWindow() {
+      if (this.projectorWindow && !this.projectorWindow.closed) {
+        this.projectorWindow.focus();
+        this.publishState({});
+        return this.projectorWindow;
+      }
+      const win = global.open(
+        './projector.html',
+        'WLS_Projector_Display',
+        'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'
+      );
+      if (!win) {
+        if (WLS.toast) {
+          WLS.toast('Pop-up blocked! Allow pop-ups or open projector.html manually in a new tab.', 'warning');
+        }
+        return null;
+      }
+      this.projectorWindow = win;
+      setTimeout(() => {
+        this.saveStateToStorage();
+        this.postEnvelope({ type: 'STATE_UPDATE', from: this.windowId, payload: this.state });
+        this.emitConnectionStatus();
+      }, 250);
+      return win;
+    },
+
+    openStageWindow() {
+      if (this.stageWindow && !this.stageWindow.closed) {
+        this.stageWindow.focus();
+        this.publishState({});
+        return this.stageWindow;
+      }
+      const win = global.open(
+        './stage.html',
+        'WLS_Stage_Monitor',
+        'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'
+      );
+      if (!win) {
+        if (WLS.toast) {
+          WLS.toast('Pop-up blocked! Allow pop-ups or open stage.html manually in a new tab.', 'warning');
+        }
+        return null;
+      }
+      this.stageWindow = win;
+      setTimeout(() => {
+        this.saveStateToStorage();
+        this.postEnvelope({ type: 'STATE_UPDATE', from: this.windowId, payload: this.state });
+        this.emitConnectionStatus();
+      }, 250);
+      return win;
+    },
+
+    forceResync() {
+      this.saveStateToStorage();
+      this.postEnvelope({
+        type: 'STATE_UPDATE',
+        from: this.windowId,
+        payload: this.state
+      });
+      this.postEnvelope({ type: 'PING', from: this.windowId, ts: Date.now() });
+      this.emitState();
+    },
+
+    computeCountdownRemaining
+  };
+
+  WLS.LiveSync = LiveSync;
+})(window);

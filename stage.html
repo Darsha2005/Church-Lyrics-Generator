@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage Confidence Monitor — Worship Lyrics Studio</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --stage-bg: #06070a;
+      --stage-panel: #10131a;
+      --stage-panel-next: #0c0f15;
+      --stage-border: rgba(255, 255, 255, 0.12);
+      --stage-gold: #facc15;
+      --stage-cyan: #38bdf8;
+      --stage-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--stage-bg);
+      color: #ffffff;
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      overflow: hidden;
+    }
+
+    .stage-shell {
+      display: grid;
+      grid-template-rows: auto 1.35fr 1fr;
+      gap: 14px;
+      height: 100vh;
+      padding: 16px 22px;
+    }
+
+    /* Top Info Strip (NO operator controls) */
+    .stage-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--stage-panel);
+      border: 1px solid var(--stage-border);
+      border-radius: 14px;
+      padding: 12px 20px;
+    }
+
+    .stage-song-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .stage-slide-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(16px, 1.5vw, 22px);
+      font-weight: 700;
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--stage-gold);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stage-song-title {
+      font-size: clamp(18px, 1.9vw, 28px);
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-section-tag {
+      font-size: clamp(12px, 1.1vw, 15px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 5px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .stage-status-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .stage-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(14px, 1.25vw, 18px);
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+    }
+
+    .stage-pill.alert-blank {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .stage-pill.alert-clear {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .stage-pill.countdown {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: rgba(250, 204, 21, 0.5);
+      color: var(--stage-gold);
+    }
+
+    /* Main Current Slide */
+    .stage-current-card {
+      background: var(--stage-panel);
+      border: 2px solid rgba(250, 204, 21, 0.45);
+      border-radius: 18px;
+      padding: 20px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stage-panel-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--stage-gold);
+      margin-bottom: 10px;
+    }
+
+    .stage-current-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .stage-current-primary {
+      font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+      font-size: clamp(28px, 3.6vw, 56px);
+      font-weight: 800;
+      line-height: 1.38;
+      color: #ffffff;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .stage-current-secondary {
+      font-family: 'Noto Serif', 'Inter', sans-serif;
+      font-size: clamp(22px, 2.7vw, 42px);
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--stage-gold);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    /* Bottom Row: Next Slide Preview + Upcoming Song */
+    .stage-bottom-grid {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .stage-next-card,
+    .stage-upcoming-card {
+      background: var(--stage-panel-next);
+      border: 1px solid var(--stage-border);
+      border-radius: 16px;
+      padding: 18px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .stage-next-card {
+      border-left: 5px solid var(--stage-gold);
+    }
+
+    .stage-next-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--stage-cyan);
+      margin-bottom: 8px;
+    }
+
+    .stage-next-primary {
+      font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+      font-size: clamp(22px, 2.5vw, 38px);
+      font-weight: 700;
+      line-height: 1.38;
+      color: #facc15;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .stage-next-secondary {
+      margin-top: 8px;
+      font-family: 'Noto Serif', 'Inter', sans-serif;
+      font-size: clamp(18px, 2vw, 30px);
+      font-weight: 600;
+      line-height: 1.32;
+      color: #cbd5e1;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .stage-upcoming-card {
+      border-left: 4px solid rgba(255, 255, 255, 0.22);
+      justify-content: space-between;
+    }
+
+    .stage-upcoming-song-title {
+      font-size: clamp(18px, 1.9vw, 28px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    .stage-upcoming-sub {
+      font-size: 14px;
+      color: var(--stage-muted);
+      margin-top: 6px;
+    }
+
+    .stage-sync-footer {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--stage-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage-dot-online {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
+    }
+
+    @media (max-width: 900px) {
+      .stage-bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .stage-shell {
+        grid-template-rows: auto 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-shell" aria-label="Stage Confidence Monitor (Read Only)">
+    <!-- Top Status Header -->
+    <header class="stage-topbar">
+      <div class="stage-song-meta">
+        <span id="stageSlideCounter" class="stage-slide-counter">SLIDE 0 / 0</span>
+        <div id="stageSongTitle" class="stage-song-title">Waiting for Presentation...</div>
+        <span id="stageSectionBadge" class="stage-section-tag">READY</span>
+      </div>
+      <div class="stage-status-right">
+        <span id="stageProjectorAlertPill" class="stage-pill" style="display:none;"></span>
+        <span id="stageCountdownPill" class="stage-pill countdown" style="display:none;">05:00</span>
+        <span id="stageWallClock" class="stage-pill">00:00:00</span>
+      </div>
+    </header>
+
+    <!-- Current Lyrics / Content Display -->
+    <section class="stage-current-card">
+      <div id="stageCurrentHeaderLabel" class="stage-panel-label">NOW ON PROJECTOR</div>
+      <div class="stage-current-body">
+        <div id="stageCurrentPrimary" class="stage-current-primary">Stage Confidence Monitor Connected</div>
+        <div id="stageCurrentSecondary" class="stage-current-secondary">Click any slide in the Operator Console to display lyrics here.</div>
+      </div>
+    </section>
+
+    <!-- Bottom Confidence Strip: Next Slide + Upcoming Song -->
+    <section class="stage-bottom-grid">
+      <div class="stage-next-card">
+        <div id="stageNextHeaderLabel" class="stage-next-label">NEXT SLIDE PREVIEW</div>
+        <div id="stageNextPrimary" class="stage-next-primary">—</div>
+        <div id="stageNextSecondary" class="stage-next-secondary"></div>
+      </div>
+
+      <div class="stage-upcoming-card">
+        <div>
+          <div class="stage-next-label" style="color:#facc15;">UPCOMING IN SERVICE</div>
+          <div id="stageUpcomingSongTitle" class="stage-upcoming-song-title">End of Setlist</div>
+          <div id="stageUpcomingSub" class="stage-upcoming-sub">Worship Confidence Display</div>
+        </div>
+        <div class="stage-sync-footer">
+          <span class="stage-dot-online"></span>
+          <span id="stageChurchBadge">Grace Sanctuary • Live Sync</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/live-sync.js"></script>
+  <script>
+    (function (global) {
+      'use strict';
+
+      const counterEl = document.getElementById('stageSlideCounter');
+      const songTitleEl = document.getElementById('stageSongTitle');
+      const sectionEl = document.getElementById('stageSectionBadge');
+      const projAlertEl = document.getElementById('stageProjectorAlertPill');
+      const cdPillEl = document.getElementById('stageCountdownPill');
+      const clockEl = document.getElementById('stageWallClock');
+      const currentHeaderEl = document.getElementById('stageCurrentHeaderLabel');
+      const currentPrimEl = document.getElementById('stageCurrentPrimary');
+      const currentSecEl = document.getElementById('stageCurrentSecondary');
+      const nextHeaderEl = document.getElementById('stageNextHeaderLabel');
+      const nextPrimEl = document.getElementById('stageNextPrimary');
+      const nextSecEl = document.getElementById('stageNextSecondary');
+      const upcomingEl = document.getElementById('stageUpcomingSongTitle');
+      const upcomingSubEl = document.getElementById('stageUpcomingSub');
+      const churchBadgeEl = document.getElementById('stageChurchBadge');
+
+      let latestState = null;
+
+      function extractSlideLines(slide) {
+        if (!slide) return { primary: '—', secondary: '' };
+        if (slide.type === 'title') {
+          return { primary: slide.titleText || slide.songTitle || 'Song Title', secondary: slide.subtitleText || '' };
+        }
+        if (slide.type === 'announcement') {
+          const meta = [slide.category, slide.dateText, slide.timeText].filter(Boolean).join(' • ');
+          return {
+            primary: slide.titleText || slide.title || 'Announcement',
+            secondary: [meta, slide.description].filter(Boolean).join('\n')
+          };
+        }
+        if (slide.type === 'bible') {
+          return {
+            primary: (slide.reference ? slide.reference + '\n' : '') + (slide.tamilText || slide.englishText || ''),
+            secondary: slide.tamilText && slide.englishText ? slide.englishText : ''
+          };
+        }
+        return {
+          primary: slide.text || '',
+          secondary: slide.nextCueText || (slide.endWordText ? '[' + slide.endWordText + ']' : '')
+        };
+      }
+
+      function renderClockAndTimer() {
+        clockEl.textContent = new Date().toLocaleTimeString([], { hour12: false });
+        if (!latestState || !latestState.countdown) return;
+        const cd = latestState.countdown;
+        const showCd = cd.status === 'running' || cd.showOnProjector || latestState.contentKind === 'countdown';
+        if (showCd) {
+          const rem = global.WLS.LiveSync.computeCountdownRemaining(cd);
+          const m = String(Math.floor(rem / 60)).padStart(2, '0');
+          const s = String(rem % 60).padStart(2, '0');
+          cdPillEl.style.display = 'inline-block';
+          cdPillEl.textContent = (cd.showOnProjector ? 'TIMER ON AIR ' : 'TIMER ') + m + ':' + s;
+        } else {
+          cdPillEl.style.display = 'none';
+        }
+      }
+
+      function renderStage(state) {
+        latestState = state;
+        if (!state) return;
+
+        counterEl.textContent = 'SLIDE ' + (state.slideNumber || 0) + ' / ' + (state.totalSlides || 0);
+        songTitleEl.textContent = state.songTitle || 'Worship Presentation';
+        sectionEl.textContent = (state.sectionLabel || state.deckModeLabel || 'LIVE').toUpperCase();
+        churchBadgeEl.textContent = (state.churchName || 'Grace Sanctuary') + ' • Stage Confidence';
+
+        if (state.screenMode === 'blank' || state.screenMode === 'blackout') {
+          projAlertEl.style.display = 'inline-block';
+          projAlertEl.className = 'stage-pill alert-blank';
+          projAlertEl.textContent = 'PROJECTOR BLANKED';
+          currentHeaderEl.textContent = 'CURRENT LYRICS (PROJECTOR CURRENTLY BLANKED)';
+        } else if (state.screenMode === 'clear') {
+          projAlertEl.style.display = 'inline-block';
+          projAlertEl.className = 'stage-pill alert-clear';
+          projAlertEl.textContent = 'TEXT CLEARED ON PROJECTOR';
+          currentHeaderEl.textContent = 'CURRENT LYRICS (TEXT CLEARED ON PROJECTOR)';
+        } else if (state.countdown && state.countdown.showOnProjector) {
+          projAlertEl.style.display = 'inline-block';
+          projAlertEl.className = 'stage-pill countdown';
+          projAlertEl.textContent = 'COUNTDOWN ON PROJECTOR';
+          currentHeaderEl.textContent = 'QUEUED LYRICS (COUNTDOWN ON AIR)';
+        } else {
+          projAlertEl.style.display = 'none';
+          currentHeaderEl.textContent = 'CURRENT SLIDE ON PROJECTOR';
+        }
+
+        const cur = extractSlideLines(state.currentSlide);
+        currentPrimEl.textContent = state.currentSlide ? cur.primary : 'Stage Monitor Ready — Select a slide in Operator Console';
+        currentSecEl.textContent = state.currentSlide ? cur.secondary : '';
+
+        if (state.nextSlide) {
+          const nxt = extractSlideLines(state.nextSlide);
+          nextHeaderEl.textContent = 'NEXT SLIDE PREVIEW' + (state.nextSlide.sectionLabel ? ' • ' + state.nextSlide.sectionLabel.toUpperCase() : '');
+          nextPrimEl.textContent = nxt.primary;
+          nextSecEl.textContent = nxt.secondary;
+        } else {
+          nextHeaderEl.textContent = 'NEXT SLIDE PREVIEW';
+          nextPrimEl.textContent = 'End of current song / deck';
+          nextSecEl.textContent = '';
+        }
+
+        upcomingEl.textContent = state.upcomingSongTitle || 'End of Service Setlist';
+        upcomingSubEl.textContent = state.upcomingSongTitle ? 'Upcoming in Queue' : 'Last item in active queue';
+
+        renderClockAndTimer();
+      }
+
+      const initialState = global.WLS.LiveSync.init('stage');
+      global.WLS.LiveSync.subscribe(renderStage);
+      renderStage(initialState);
+      setInterval(renderClockAndTimer, 250);
+    })(window);
+  </script>
+</body>
+</html>

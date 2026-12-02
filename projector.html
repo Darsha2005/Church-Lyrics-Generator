@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projector Display — Worship Lyrics Studio</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: #000000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wls-projector-frame {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      background: #000000;
+      overflow: hidden;
+    }
+
+    #projectorStageContent {
+      position: absolute;
+      inset: 0;
+    }
+
+    #projectorLowerThird {
+      position: absolute;
+      bottom: 4.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(12, 15, 22, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-left: 5px solid #facc15;
+      color: #ffffff;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: clamp(16px, 2.1vw, 30px);
+      white-space: nowrap;
+      max-width: 88%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .wls-projector-waiting {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: #cbd5e1;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(234, 179, 8, 0.1), #000000 72%);
+      padding: 32px;
+    }
+
+    .wls-projector-waiting img {
+      width: 88px;
+      height: 88px;
+      border-radius: 20px;
+      opacity: 0.9;
+    }
+
+    .wls-projector-fs-hint {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 40;
+      background: rgba(15, 18, 26, 0.78);
+      color: #e2e8f0;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    body:hover .wls-projector-fs-hint {
+      opacity: 0.92;
+    }
+
+    body.is-fs .wls-projector-fs-hint {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <button id="projectorFsBtn" class="wls-projector-fs-hint" type="button" title="Toggle Fullscreen (F)">
+    Click or press F for Fullscreen
+  </button>
+
+  <main class="wls-projector-frame" id="projectorFrame" aria-label="Projector Audience Display">
+    <div id="projectorStageContent" class="wls-slide-content"></div>
+    <div id="projectorLowerThird" class="d-none" style="display: none;"></div>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script src="js/live-sync.js"></script>
+  <script>
+    (function (global) {
+      'use strict';
+
+      const stageEl = document.getElementById('projectorStageContent');
+      const lowerThirdEl = document.getElementById('projectorLowerThird');
+      const fsBtn = document.getElementById('projectorFsBtn');
+      let latestState = null;
+      let countdownTick = null;
+
+      function renderWaitingScreen(state) {
+        const churchName = (state && state.churchName) || 'Worship Lyrics Studio';
+        const logoSrc = (state && state.churchLogo) || 'assets/icons/logo.svg';
+        stageEl.innerHTML =
+          '<div class="wls-projector-waiting">' +
+          '  <img src="' + logoSrc + '" alt="Church Logo">' +
+          '  <div style="font-size:clamp(22px,2.8vw,42px);font-weight:800;color:#ffffff;">' + churchName.replace(/</g, '&lt;') + '</div>' +
+          '  <div style="font-size:15px;color:#facc15;letter-spacing:0.12em;text-transform:uppercase;">Projector Display Connected • Waiting for Operator Slide</div>' +
+          '</div>';
+      }
+
+      function renderState(state) {
+        latestState = state;
+        if (!state) {
+          renderWaitingScreen(null);
+          return;
+        }
+
+        const cd = state.countdown || {};
+        const showCountdown = state.screenMode === 'live' && (cd.showOnProjector || state.contentKind === 'countdown');
+
+        if (state.screenMode === 'blank' || state.screenMode === 'blackout') {
+          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'blackout', {});
+        } else if (state.screenMode === 'clear') {
+          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'clear', { bgScrim: state.bgScrim });
+        } else if (state.screenMode === 'logo') {
+          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'logo', {
+            churchName: state.churchName,
+            churchLogo: state.churchLogo
+          });
+        } else if (showCountdown) {
+          global.WLS.Formatter.renderCountdownToContainer(stageEl, cd, {
+            churchName: state.churchName,
+            churchLogo: state.churchLogo
+          });
+        } else if (state.currentSlide) {
+          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'live', {
+            fontZoom: state.fontZoom || 1,
+            bgScrim: state.bgScrim !== undefined ? state.bgScrim : 0.35,
+            churchName: state.churchName,
+            churchLogo: state.churchLogo
+          });
+        } else {
+          renderWaitingScreen(state);
+        }
+
+        if (state.showLowerThird && state.lowerThirdText && state.screenMode !== 'blank' && state.screenMode !== 'blackout') {
+          lowerThirdEl.style.display = 'block';
+          lowerThirdEl.textContent = state.lowerThirdText;
+        } else {
+          lowerThirdEl.style.display = 'none';
+          lowerThirdEl.textContent = '';
+        }
+      }
+
+      function ensureCountdownInterval() {
+        clearInterval(countdownTick);
+        countdownTick = setInterval(function () {
+          if (!latestState || !latestState.countdown) return;
+          const cd = latestState.countdown;
+          if ((cd.showOnProjector || latestState.contentKind === 'countdown') && cd.status === 'running') {
+            renderState(latestState);
+          }
+        }, 250);
+      }
+
+      function toggleFullscreen() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (docEl.requestFullscreen) docEl.requestFullscreen().catch(function () {});
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      }
+
+      fsBtn.addEventListener('click', toggleFullscreen);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+      document.addEventListener('fullscreenchange', function () {
+        document.body.classList.toggle('is-fs', Boolean(document.fullscreenElement));
+        if (global.WLS && global.WLS.Formatter) {
+          setTimeout(function () {
+            global.WLS.Formatter.scaleVirtualSlide(stageEl);
+          }, 50);
+        }
+      });
+      window.addEventListener('resize', function () {
+        if (global.WLS && global.WLS.Formatter) {
+          global.WLS.Formatter.scaleVirtualSlide(stageEl);
+        }
+      });
+
+      const initialState = global.WLS.LiveSync.init('projector');
+      global.WLS.LiveSync.subscribe(renderState);
+      renderState(initialState);
+      ensureCountdownInterval();
+    })(window);
+  </script>
+</body>
+</html>

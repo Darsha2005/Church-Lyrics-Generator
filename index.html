@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worship Lyrics Studio — Professional Presentation &amp; Lyrics Suite</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+
+  <!-- Google Fonts: Inter, Noto Sans Tamil, Noto Serif, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
+
+  <!-- Application Styles -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- Loading Indicator Overlay -->
+  <div id="loadingOverlay" class="wls-loading-overlay" aria-hidden="true">
+    <div class="wls-loading-card">
+      <div class="spinner-border text-primary mb-3" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <div id="loadingMessage" class="fw-semibold text-light">Preparing Worship Lyrics Studio...</div>
+      <div id="loadingSubtext" class="small text-secondary mt-1">Please wait</div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="wls-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="wls-sidebar-backdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="appSidebar" class="wls-sidebar" aria-label="Primary Navigation">
+      <div class="wls-brand">
+        <div class="wls-brand-logo-wrap">
+          <img id="sidebarChurchLogo" src="assets/icons/logo.svg" alt="Studio Logo" class="wls-brand-logo">
+        </div>
+        <div class="wls-brand-text">
+          <div class="wls-brand-title">Worship Lyrics Studio</div>
+          <div id="sidebarChurchName" class="wls-brand-subtitle">Grace Sanctuary</div>
+        </div>
+        <button id="closeSidebarBtn" class="btn btn-sm btn-link text-secondary d-lg-none ms-auto p-1" type="button" aria-label="Close menu">
+          <i class="bi bi-x-lg fs-5"></i>
+        </button>
+      </div>
+
+      <div class="wls-nav-section-label">WORKSPACE</div>
+      <nav class="wls-nav" id="mainNav">
+        <button class="wls-nav-item active" data-view="dashboard" type="button">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="wls-nav-item" data-view="songs" type="button">
+          <i class="bi bi-music-note-list"></i>
+          <span>Song Library</span>
+          <span id="navSongCount" class="wls-nav-badge">0</span>
+        </button>
+        <button class="wls-nav-item" data-view="editor" type="button">
+          <i class="bi bi-sliders2"></i>
+          <span>Lyrics Editor</span>
+        </button>
+        <button class="wls-nav-item" data-view="presentation" type="button">
+          <i class="bi bi-easel2-fill"></i>
+          <span>Presentation Studio</span>
+        </button>
+        <button class="wls-nav-item" data-view="pptx" type="button">
+          <i class="bi bi-file-earmark-slides-fill"></i>
+          <span>PowerPoint Library</span>
+          <span id="navPptxCount" class="wls-nav-badge">0</span>
+        </button>
+        <button class="wls-nav-item" data-view="generator" type="button">
+          <i class="bi bi-stars"></i>
+          <span>Lyrics Generator</span>
+        </button>
+
+        <div class="wls-nav-section-label mt-3">LIVE PRESENTATION</div>
+        <button class="wls-nav-item" data-view="live-control" type="button">
+          <i class="bi bi-broadcast-pin"></i>
+          <span>Live Presentation</span>
+        </button>
+        <button class="wls-nav-item" data-view="dual-screen" type="button">
+          <i class="bi bi-display"></i>
+          <span>Dual Screen &amp; Stage</span>
+        </button>
+        <button class="wls-nav-item" data-view="countdown" type="button">
+          <i class="bi bi-hourglass-split"></i>
+          <span>Countdown Timer</span>
+        </button>
+        <button class="wls-nav-item" data-view="announcements" type="button">
+          <i class="bi bi-megaphone-fill"></i>
+          <span>Announcements</span>
+          <span id="navAnnouncementCount" class="wls-nav-badge">0</span>
+        </button>
+        <button class="wls-nav-item" data-view="bible" type="button">
+          <i class="bi bi-book-half"></i>
+          <span>Bible Verse Generator</span>
+          <span id="navBibleCount" class="wls-nav-badge">0</span>
+        </button>
+
+        <div class="wls-nav-section-label mt-3">MANAGEMENT</div>
+        <button class="wls-nav-item" data-view="projects" type="button">
+          <i class="bi bi-folder2-open"></i>
+          <span>Projects &amp; Backups</span>
+          <span id="navProjectCount" class="wls-nav-badge">0</span>
+        </button>
+        <button class="wls-nav-item" data-view="settings" type="button">
+          <i class="bi bi-gear-fill"></i>
+          <span>Church Settings</span>
+        </button>
+      </nav>
+
+      <div class="wls-sidebar-footer">
+        <div class="wls-active-project-pill">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="text-uppercase small text-secondary fw-semibold" style="font-size: 0.68rem; letter-spacing: 0.08em;">Active Project</span>
+            <span class="wls-dot-live"></span>
+          </div>
+          <div id="sidebarActiveProjectName" class="fw-semibold text-truncate small text-light">Sunday Morning Worship</div>
+          <div id="sidebarActiveProjectMeta" class="text-secondary" style="font-size: 0.75rem;">0 songs • 0 slides</div>
+        </div>
+        <button id="sidebarPresentBtn" class="btn btn-primary w-100 mt-2 d-flex align-items-center justify-content-center gap-2 fw-semibold" type="button">
+          <i class="bi bi-play-circle-fill"></i>
+          <span>Start Presentation</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="wls-main">
+      <!-- Top Bar -->
+      <header class="wls-topbar">
+        <div class="d-flex align-items-center gap-2 gap-md-3 flex-grow-1 min-w-0 overflow-hidden me-2">
+          <button id="openSidebarBtn" class="btn btn-outline-secondary btn-sm d-lg-none" type="button" aria-label="Open navigation">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="topbarTitle" class="wls-topbar-title mb-0 text-truncate">Dashboard</h1>
+            <div id="topbarSubtitle" class="wls-topbar-subtitle text-truncate">Overview &amp; studio telemetry</div>
+          </div>
+        </div>
+
+        <div class="wls-topbar-actions">
+          <div class="wls-project-switcher d-none d-xl-flex align-items-center gap-2">
+            <label for="globalProjectSelect" class="small text-secondary mb-0 text-nowrap">Project:</label>
+            <select id="globalProjectSelect" class="form-select form-select-sm wls-select-dark" aria-label="Active Presentation Project"></select>
+          </div>
+
+          <span id="saveStatusBadge" class="wls-save-badge saved" title="LocalStorage Persistence">
+            <i class="bi bi-cloud-check-fill"></i>
+            <span>All changes saved</span>
+          </span>
+
+          <button id="topNewSongBtn" class="btn btn-outline-light btn-sm d-none d-sm-inline-flex align-items-center gap-1" type="button">
+            <i class="bi bi-plus-lg"></i>
+            <span>New Song</span>
+          </button>
+
+          <button id="topPresentBtn" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" type="button">
+            <i class="bi bi-display"></i>
+            <span class="d-none d-sm-inline">Present</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main class="wls-content">
+
+        <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+        <section id="view-dashboard" class="wls-view active">
+          <!-- Welcome Hero -->
+          <div class="wls-hero-card mb-4">
+            <div class="row align-items-center g-3">
+              <div class="col-lg-7">
+                <div class="d-flex align-items-center gap-3 mb-2">
+                  <img id="dashChurchLogo" src="assets/icons/logo.svg" alt="Church Logo" class="wls-hero-logo">
+                  <div>
+                    <span class="wls-pill-accent mb-1 d-inline-block">PRO WORSHIP SUITE</span>
+                    <h2 id="dashWelcomeTitle" class="h4 fw-bold mb-0 text-white">Welcome to Grace Sanctuary</h2>
+                  </div>
+                </div>
+                <p class="text-secondary mb-3">
+                  Organize Tamil &amp; Tanglish worship lyrics, format 16:9 widescreen slides automatically, and run distraction-free sanctuary presentations.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                  <button class="btn btn-primary d-inline-flex align-items-center gap-2" data-action="quick-new-song" type="button">
+                    <i class="bi bi-plus-circle-fill"></i> Add New Song
+                  </button>
+                  <button class="btn btn-outline-light d-inline-flex align-items-center gap-2" data-action="quick-new-project" type="button">
+                    <i class="bi bi-folder-plus"></i> New Presentation
+                  </button>
+                  <button class="btn btn-outline-info d-inline-flex align-items-center gap-2" data-action="quick-open-studio" type="button">
+                    <i class="bi bi-easel2"></i> Open Studio
+                  </button>
+                  <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-2" data-action="quick-settings" type="button">
+                    <i class="bi bi-gear"></i> Church Settings
+                  </button>
+                </div>
+              </div>
+              <div class="col-lg-5">
+                <div class="wls-hero-rules-box">
+                  <div class="small fw-semibold text-uppercase text-secondary mb-2" style="letter-spacing: 0.08em;">Active Studio Standards</div>
+                  <div class="row g-2 small">
+                    <div class="col-6">
+                      <div class="wls-mini-spec">
+                        <span class="text-secondary">Tamil Default</span>
+                        <strong id="dashTamilSpec" class="text-light">Latha • 40px Bold</strong>
+                      </div>
+                    </div>
+                    <div class="col-6">
+                      <div class="wls-mini-spec">
+                        <span class="text-secondary">Tanglish Default</span>
+                        <strong id="dashTanglishSpec" class="text-light">Amasis MT • 48px Bold</strong>
+                      </div>
+                    </div>
+                    <div class="col-6">
+                      <div class="wls-mini-spec">
+                        <span class="text-secondary">Slide Division</span>
+                        <strong class="text-light">4→2+2 • 5→3+2 • 3→3</strong>
+                      </div>
+                    </div>
+                    <div class="col-6">
+                      <div class="wls-mini-spec">
+                        <span class="text-secondary">Output Aspect</span>
+                        <strong id="dashResolutionSpec" class="text-light">16:9 • 1920×1080</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+              <div class="wls-stat-card">
+                <div class="wls-stat-icon bg-indigo-soft text-indigo"><i class="bi bi-music-note-beamed"></i></div>
+                <div>
+                  <div class="wls-stat-label">Total Songs</div>
+                  <div id="statTotalSongs" class="wls-stat-value">0</div>
+                  <div id="statSongsSub" class="wls-stat-sub">0 Tamil • 0 Tanglish</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="wls-stat-card">
+                <div class="wls-stat-icon bg-teal-soft text-teal"><i class="bi bi-collection-play-fill"></i></div>
+                <div>
+                  <div class="wls-stat-label">Presentations</div>
+                  <div id="statTotalProjects" class="wls-stat-value">0</div>
+                  <div id="statProjectsSub" class="wls-stat-sub">Saved service decks</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="wls-stat-card">
+                <div class="wls-stat-icon bg-amber-soft text-amber"><i class="bi bi-aspect-ratio-fill"></i></div>
+                <div>
+                  <div class="wls-stat-label">Active Deck Slides</div>
+                  <div id="statActiveSlides" class="wls-stat-value">0</div>
+                  <div id="statActiveSlidesSub" class="wls-stat-sub">16:9 auto-divided</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="wls-stat-card">
+                <div class="wls-stat-icon bg-purple-soft text-purple"><i class="bi bi-translate"></i></div>
+                <div>
+                  <div class="wls-stat-label">Bilingual Ready</div>
+                  <div id="statBilingualSongs" class="wls-stat-value">0</div>
+                  <div class="wls-stat-sub">Tamil &amp; Tanglish tracks</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Statistics Charts -->
+          <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+              <div class="wls-card h-100">
+                <div class="wls-card-header">
+                  <div>
+                    <h3 class="h6 fw-semibold mb-0">Library Language Mix</h3>
+                    <small class="text-secondary">Distribution across Tamil, Tanglish &amp; Bilingual</small>
+                  </div>
+                </div>
+                <div class="wls-chart-wrap" style="height: 240px;">
+                  <canvas id="languageChart"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="wls-card h-100">
+                <div class="wls-card-header">
+                  <div>
+                    <h3 class="h6 fw-semibold mb-0">Slides per Presentation Project</h3>
+                    <small class="text-secondary">Auto-divided 16:9 slide volume across your projects</small>
+                  </div>
+                </div>
+                <div class="wls-chart-wrap" style="height: 240px;">
+                  <canvas id="projectSlidesChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recently Edited Songs & Recent Projects -->
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="wls-card h-100">
+                <div class="wls-card-header">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Recently Edited Songs</h3>
+                  <button class="btn btn-sm btn-link text-decoration-none p-0" data-nav="songs" type="button">View All</button>
+                </div>
+                <div id="dashRecentSongs" class="wls-list-group"></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="wls-card h-100">
+                <div class="wls-card-header">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-folder2-open me-2 text-info"></i>Recent Presentation Projects</h3>
+                  <button class="btn btn-sm btn-link text-decoration-none p-0" data-nav="projects" type="button">Manage</button>
+                </div>
+                <div id="dashRecentProjects" class="wls-list-group"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. SONG LIBRARY VIEW ==================== -->
+        <section id="view-songs" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Song Library</h2>
+              <p class="text-secondary small mb-0">Manage Tamil and Tanglish worship songs with automatic LocalStorage saving.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="libraryImportBtn" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" type="button">
+                <i class="bi bi-upload"></i> Import Songs
+              </button>
+              <input id="libraryImportInput" type="file" accept=".json,application/json" class="d-none">
+              <button id="libraryExportBtn" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" type="button">
+                <i class="bi bi-download"></i> Export Library
+              </button>
+              <button id="libraryAddSongBtn" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" type="button">
+                <i class="bi bi-plus-lg"></i> Add New Song
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="wls-card mb-3">
+            <div class="row g-2 align-items-center">
+              <div class="col-12 col-xl-5">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-dark border-secondary-subtle text-secondary"><i class="bi bi-search"></i></span>
+                  <input id="songSearchInput" type="search" class="form-control" placeholder="Search songs by title or lyrics...">
+                  <select id="songSearchMode" class="form-select" style="max-width: 120px;" aria-label="Search scope">
+                    <option value="all">All Text</option>
+                    <option value="title">Title Only</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-12 col-md-6 col-xl-3">
+                <div class="btn-group btn-group-sm w-100" role="group" aria-label="Language Filter" id="songLanguageFilterGroup">
+                  <button type="button" class="btn btn-outline-secondary active" data-lang="all">All</button>
+                  <button type="button" class="btn btn-outline-secondary" data-lang="tamil">Tamil</button>
+                  <button type="button" class="btn btn-outline-secondary" data-lang="tanglish">Tanglish</button>
+                  <button type="button" class="btn btn-outline-secondary" data-lang="bilingual">Both</button>
+                </div>
+              </div>
+              <div class="col-6 col-md-3 col-xl-2">
+                <select id="songCategoryFilter" class="form-select form-select-sm" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                  <option value="Worship">Worship</option>
+                  <option value="Praise">Praise</option>
+                  <option value="Opening">Opening</option>
+                  <option value="Communion">Communion</option>
+                  <option value="Thanksgiving">Thanksgiving</option>
+                  <option value="Special">Special</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3 col-xl-2">
+                <select id="songSortSelect" class="form-select form-select-sm" aria-label="Sort songs">
+                  <option value="recent">Recent</option>
+                  <option value="title">A–Z</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="libraryCountLabel" class="small text-secondary mb-2">Showing 0 songs</div>
+          <div id="songsListContainer" class="row g-3"></div>
+        </section>
+
+        <!-- ==================== 3. LYRICS EDITOR VIEW ==================== -->
+        <section id="view-editor" class="wls-view">
+          <!-- Editor Header Bar -->
+          <div class="wls-card mb-3 py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 240px;">
+                <label for="editorSongSelect" class="small text-secondary fw-semibold mb-0">Editing:</label>
+                <select id="editorSongSelect" class="form-select form-select-sm" style="max-width: 340px;"></select>
+                <button id="editorNewSongBtn" class="btn btn-outline-primary btn-sm" type="button" title="Create New Song">
+                  <i class="bi bi-plus-lg"></i> New
+                </button>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Undo Redo">
+                  <button id="editorUndoBtn" class="btn btn-outline-secondary" type="button" title="Undo (Ctrl/Cmd+Z)" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
+                  <button id="editorRedoBtn" class="btn btn-outline-secondary" type="button" title="Redo (Ctrl/Cmd+Y)" disabled><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+                <button id="editorFindReplaceToggleBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Find &amp; Replace in Song">
+                  <i class="bi bi-search"></i> Find
+                </button>
+                <button id="editorBulkPasteBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Paste Full Song Lyrics">
+                  <i class="bi bi-clipboard-plus"></i> Paste Song
+                </button>
+                <button id="editorSendToGenBtn" class="btn btn-outline-warning btn-sm" type="button" title="Open in 2+2 Tamil+Tanglish Generator">
+                  <i class="bi bi-stars"></i> 2+2 Generator
+                </button>
+                <span id="editorSaveIndicator" class="small text-success"><i class="bi bi-check2-circle me-1"></i>Auto-saved</span>
+                <button id="editorAddToProjectBtn" class="btn btn-outline-info btn-sm" type="button">
+                  <i class="bi bi-folder-plus me-1"></i>Add to Project
+                </button>
+                <button id="editorPresentSongBtn" class="btn btn-primary btn-sm" type="button">
+                  <i class="bi bi-play-fill me-1"></i>Present Song
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- Left: Song Metadata & Stanza Editor -->
+            <div class="col-xl-7">
+              <!-- Song Metadata -->
+              <div class="wls-card mb-3">
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <label for="editorSongTitle" class="form-label small text-secondary mb-1">Song Title (Separate from Lyrics)</label>
+                    <input id="editorSongTitle" type="text" class="form-control" placeholder="e.g. Ennai Kaakum Deivame / என்னைக் காக்கும் தெய்வமே">
+                  </div>
+                  <div class="col-md-3">
+                    <label for="editorSongLanguage" class="form-label small text-secondary mb-1">Language Track</label>
+                    <select id="editorSongLanguage" class="form-select">
+                      <option value="bilingual">Tamil &amp; Tanglish</option>
+                      <option value="tamil">Tamil Only</option>
+                      <option value="tanglish">Tanglish Only</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="editorSongCategory" class="form-label small text-secondary mb-1">Category</label>
+                    <select id="editorSongCategory" class="form-select">
+                      <option value="Worship">Worship</option>
+                      <option value="Praise">Praise</option>
+                      <option value="Opening">Opening</option>
+                      <option value="Communion">Communion</option>
+                      <option value="Thanksgiving">Thanksgiving</option>
+                      <option value="Special">Special</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="editorSongAuthor" class="form-label small text-secondary mb-1">Author / Credits (Optional)</label>
+                    <input id="editorSongAuthor" type="text" class="form-control form-control-sm" placeholder="e.g. Fr. Berchmans / Traditional">
+                  </div>
+                  <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check form-switch mb-1">
+                      <input class="form-check-input" type="checkbox" id="editorAutoRepeatChorus">
+                      <label class="form-check-label small text-light" for="editorAutoRepeatChorus">
+                        Auto-repeat Chorus after every Verse in slides
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lyrics Track Tabs + Stanza Actions -->
+              <div class="wls-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom border-secondary-subtle">
+                  <ul class="nav nav-pills wls-track-pills" id="editorTrackTabs" role="tablist">
+                    <li class="nav-item">
+                      <button class="nav-link active" data-track="both" type="button">Tamil + Tanglish</button>
+                    </li>
+                    <li class="nav-item">
+                      <button class="nav-link" data-track="tamil" type="button">Tamil Only</button>
+                    </li>
+                    <li class="nav-item">
+                      <button class="nav-link" data-track="tanglish" type="button">Tanglish Only</button>
+                    </li>
+                  </ul>
+                  <div class="d-flex flex-wrap gap-1">
+                    <button id="addVerseBtn" class="btn btn-outline-light btn-sm" type="button"><i class="bi bi-plus"></i> Verse</button>
+                    <button id="addChorusBtn" class="btn btn-outline-warning btn-sm" type="button"><i class="bi bi-plus"></i> Chorus</button>
+                    <button id="addBridgeBtn" class="btn btn-outline-info btn-sm" type="button"><i class="bi bi-plus"></i> Bridge</button>
+                    <button id="repeatChorusBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Insert a repetition of existing Chorus"><i class="bi bi-arrow-repeat"></i> Repeat Chorus</button>
+                    <button id="editorAutoTanglishBtn" class="btn btn-outline-primary btn-sm" type="button" title="Auto-generate Tanglish for all Tamil stanzas"><i class="bi bi-translate"></i> Auto-Tanglish</button>
+                    <button id="editorSplitLongLinesBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Split long lines at natural phrase boundaries"><i class="bi bi-scissors"></i> Split Long Lines</button>
+                    <button id="editorCleanLyricsBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Trim extra spaces &amp; normalize formatting"><i class="bi bi-broom"></i> Clean</button>
+                  </div>
+                </div>
+
+                <!-- Collapsible Find & Replace Bar -->
+                <div id="editorFindReplaceBar" class="wls-card bg-dark border-secondary-subtle p-2 mb-3 d-none">
+                  <div class="row g-2 align-items-center">
+                    <div class="col-md-4">
+                      <input id="editorFindInput" type="text" class="form-control form-control-sm" placeholder="Find word or phrase...">
+                    </div>
+                    <div class="col-md-4">
+                      <input id="editorReplaceInput" type="text" class="form-control form-control-sm" placeholder="Replace with...">
+                    </div>
+                    <div class="col-md-4 d-flex gap-1 justify-content-end">
+                      <button id="editorReplaceAllBtn" class="btn btn-primary btn-sm" type="button">Replace All</button>
+                      <button id="editorFindCloseBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="alert alert-dark border-secondary-subtle py-2 px-3 small mb-3 d-flex align-items-center gap-2">
+                  <i class="bi bi-magic text-primary"></i>
+                  <span>Slide Engine: <strong>3 lines → 3</strong> • <strong>4 lines → 2+2</strong> • <strong>5 lines → 3+2</strong>. Lines are never split mid-line, and Title stays separate.</span>
+                </div>
+
+                <div id="stanzasContainer" class="d-flex flex-column gap-3"></div>
+              </div>
+            </div>
+
+            <!-- Right: Live 16:9 Preview & Formatting Inspector -->
+            <div class="col-xl-5">
+              <div class="wls-sticky-panel">
+                <!-- Live Preview -->
+                <div class="wls-card mb-3">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                      <h3 class="h6 fw-semibold mb-0">Live 16:9 Slide Preview</h3>
+                      <span id="editorPreviewSlideBadge" class="badge text-bg-dark border border-secondary-subtle">Slide 1 / 1</span>
+                    </div>
+                    <div class="btn-group btn-group-sm" id="editorPreviewLangGroup">
+                      <button type="button" class="btn btn-outline-secondary active" data-preview-lang="tamil">Tamil</button>
+                      <button type="button" class="btn btn-outline-secondary" data-preview-lang="tanglish">Tanglish</button>
+                    </div>
+                  </div>
+
+                  <!-- 16:9 Preview Stage -->
+                  <div id="editorLivePreviewBox" class="wls-slide-stage-box wls-aspect-16-9">
+                    <div id="editorLivePreviewContent" class="wls-slide-content"></div>
+                  </div>
+
+                  <div class="d-flex align-items-center justify-content-between mt-2">
+                    <button id="editorPrevSlideBtn" class="btn btn-sm btn-outline-secondary" type="button"><i class="bi bi-chevron-left"></i> Prev</button>
+                    <span id="editorPreviewSectionLabel" class="small text-secondary font-monospace">Title Slide</span>
+                    <button id="editorNextSlideBtn" class="btn btn-sm btn-outline-secondary" type="button">Next <i class="bi bi-chevron-right"></i></button>
+                  </div>
+                </div>
+
+                <!-- Formatting Controls -->
+                <div class="wls-card">
+                  <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h3 class="h6 fw-semibold mb-0"><i class="bi bi-palette2 me-2 text-primary"></i>Song Slide Formatting</h3>
+                    <button id="editorResetStyleBtn" class="btn btn-link btn-sm text-decoration-none p-0" type="button">Reset Defaults</button>
+                  </div>
+
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label for="fmtTamilFont" class="form-label small text-secondary mb-1">Tamil Font</label>
+                      <select id="fmtTamilFont" class="form-select form-select-sm">
+                        <option value="">Use Church Default</option>
+                        <option value="'Latha', 'Tamil Sangam MN', 'Noto Sans Tamil', sans-serif">Latha Bold</option>
+                        <option value="'Noto Sans Tamil', 'Latha', sans-serif">Noto Sans Tamil</option>
+                        <option value="'Tamil Sangam MN', 'Latha', sans-serif">Tamil Sangam MN</option>
+                      </select>
+                    </div>
+                    <div class="col-6">
+                      <label for="fmtTanglishFont" class="form-label small text-secondary mb-1">Tanglish Font</label>
+                      <select id="fmtTanglishFont" class="form-select form-select-sm">
+                        <option value="">Use Church Default</option>
+                        <option value="'Amasis MT Pro', 'Amasis MT', 'Charter', 'Georgia', 'Noto Serif', serif">Amasis MT Pro Bold</option>
+                        <option value="'Noto Serif', 'Georgia', serif">Noto Serif</option>
+                        <option value="'Inter', system-ui, sans-serif">Inter Clean Sans</option>
+                      </select>
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtTamilFontSize" class="form-label small text-secondary mb-1">Tamil Font Size (<span id="fmtTamilSizeVal">40</span>px)</label>
+                      <input id="fmtTamilFontSize" type="range" class="form-range" min="24" max="72" step="2" value="40">
+                    </div>
+                    <div class="col-6">
+                      <label for="fmtTanglishFontSize" class="form-label small text-secondary mb-1">Tanglish Size (<span id="fmtTanglishSizeVal">48</span>px)</label>
+                      <input id="fmtTanglishFontSize" type="range" class="form-range" min="24" max="76" step="2" value="48">
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtLineHeight" class="form-label small text-secondary mb-1">Line Spacing (<span id="fmtLineHeightVal">1.5</span>)</label>
+                      <input id="fmtLineHeight" type="range" class="form-range" min="1.1" max="2.2" step="0.1" value="1.5">
+                    </div>
+                    <div class="col-6">
+                      <label for="fmtLetterSpacing" class="form-label small text-secondary mb-1">Letter Spacing (<span id="fmtLetterSpacingVal">0</span>px)</label>
+                      <input id="fmtLetterSpacing" type="range" class="form-range" min="0" max="4" step="0.5" value="0">
+                    </div>
+
+                    <div class="col-6">
+                      <label class="form-label small text-secondary mb-1 d-block">Weight &amp; Alignment</label>
+                      <div class="d-flex gap-1">
+                        <button id="fmtBoldBtn" class="btn btn-sm btn-outline-light active flex-fill" type="button" title="Toggle Bold/Normal">
+                          <i class="bi bi-type-bold"></i> Bold
+                        </button>
+                        <div class="btn-group btn-group-sm" id="fmtAlignGroup">
+                          <button type="button" class="btn btn-outline-secondary" data-align="left" title="Align Left"><i class="bi bi-text-left"></i></button>
+                          <button type="button" class="btn btn-outline-secondary active" data-align="center" title="Align Center"><i class="bi bi-text-center"></i></button>
+                          <button type="button" class="btn btn-outline-secondary" data-align="right" title="Align Right"><i class="bi bi-text-right"></i></button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-6">
+                      <label class="form-label small text-secondary mb-1 d-block">Vertical Position &amp; Shadow</label>
+                      <div class="d-flex gap-1">
+                        <div class="btn-group btn-group-sm flex-fill" id="fmtValignGroup">
+                          <button type="button" class="btn btn-outline-secondary" data-valign="flex-start" title="Top">Top</button>
+                          <button type="button" class="btn btn-outline-secondary active" data-valign="center" title="Middle">Mid</button>
+                          <button type="button" class="btn btn-outline-secondary" data-valign="flex-end" title="Bottom">Bot</button>
+                        </div>
+                        <button id="fmtShadowBtn" class="btn btn-sm btn-outline-light active" type="button" title="Toggle Text Shadow">
+                          <i class="bi bi-shadow"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtSlideLayoutMode" class="form-label small text-secondary mb-1">Slide Output Style</label>
+                      <select id="fmtSlideLayoutMode" class="form-select form-select-sm">
+                        <option value="cue">Church Cue (4 Lines + Gold Next)</option>
+                        <option value="pair2x2">Strict 2 Tamil + 2 Tanglish</option>
+                        <option value="split">Classic Split (2+2 / 3 / 3+2)</option>
+                      </select>
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtTextTransform" class="form-label small text-secondary mb-1">Tanglish Case</label>
+                      <select id="fmtTextTransform" class="form-select form-select-sm">
+                        <option value="none">As Typed</option>
+                        <option value="uppercase">ALL CAPS</option>
+                        <option value="capitalize">Title Case</option>
+                      </select>
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtNextCueColor" class="form-label small text-secondary mb-1">Next Cue Color &amp; Verse #</label>
+                      <div class="d-flex align-items-center gap-2">
+                        <input id="fmtNextCueColor" type="color" class="form-control form-control-color form-control-sm" value="#FFC000" title="Next stanza cue color">
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input" type="checkbox" id="fmtNumberVerses" checked>
+                          <label class="form-check-label small text-light" for="fmtNumberVerses">1., 2.</label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-12">
+                      <label for="fmtEndWordText" class="form-label small text-secondary mb-1">Last Slide End Word (Editable)</label>
+                      <div class="input-group input-group-sm">
+                        <div class="input-group-text bg-dark border-secondary-subtle">
+                          <input class="form-check-input mt-0" type="checkbox" id="fmtShowEndWord" checked aria-label="Show End word on last slide">
+                        </div>
+                        <input id="fmtEndWordText" type="text" class="form-control" value="END" placeholder="e.g. END / முற்றும்">
+                        <input id="fmtEndWordColor" type="color" class="form-control form-control-color" value="#FF3B30" title="End word color (Red default)">
+                      </div>
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtTextColor" class="form-label small text-secondary mb-1">Text Color</label>
+                      <div class="input-group input-group-sm">
+                        <input id="fmtTextColor" type="color" class="form-control form-control-color" value="#FFFFFF" title="Choose text color">
+                        <button class="btn btn-outline-secondary fmt-color-swatch" data-color="#FFFFFF" type="button">White</button>
+                        <button class="btn btn-outline-secondary fmt-color-swatch" data-color="#FDE68A" type="button">Gold</button>
+                      </div>
+                    </div>
+
+                    <div class="col-6">
+                      <label for="fmtBgPreset" class="form-label small text-secondary mb-1">Slide Background</label>
+                      <select id="fmtBgPreset" class="form-select form-select-sm">
+                        <option value="black">Pure Black (#000000)</option>
+                        <option value="church">Use Church Default</option>
+                        <option value="assets/images/bg-midnight-aurora.svg">Midnight Aurora</option>
+                        <option value="assets/images/bg-warm-sanctuary.svg">Warm Sanctuary</option>
+                        <option value="assets/images/bg-deep-cosmos.svg">Deep Cosmos</option>
+                        <option value="assets/images/bg-emerald-grace.svg">Emerald Grace</option>
+                        <option value="custom-color">Custom Solid Color</option>
+                        <option value="custom-image">Custom Uploaded Image</option>
+                      </select>
+                    </div>
+
+                    <div id="fmtCustomColorWrap" class="col-6 d-none">
+                      <label for="fmtBgColor" class="form-label small text-secondary mb-1">Background Color</label>
+                      <input id="fmtBgColor" type="color" class="form-control form-control-color w-100" value="#000000">
+                    </div>
+
+                    <div id="fmtCustomImageWrap" class="col-12 d-none">
+                      <label for="fmtBgImageInput" class="form-label small text-secondary mb-1">Upload Background Image</label>
+                      <input id="fmtBgImageInput" type="file" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. PRESENTATION STUDIO VIEW ==================== -->
+        <section id="view-presentation" class="wls-view">
+          <!-- Studio Master Broadcast Toolbar -->
+          <div class="wls-card mb-3 py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="small text-secondary fw-semibold">Project:</span>
+                  <select id="studioProjectSelect" class="form-select form-select-sm" style="min-width: 175px;"></select>
+                </div>
+                <select id="studioLangMode" class="form-select form-select-sm" style="width: auto;" aria-label="Presentation Language Mode">
+                  <option value="tamil">Tamil Slides</option>
+                  <option value="tanglish">Tanglish Slides</option>
+                  <option value="both">Tamil + Tanglish</option>
+                </select>
+                <select id="studioLayoutOverride" class="form-select form-select-sm" style="width: auto;" aria-label="Slide Layout Mode">
+                  <option value="song">Layout: Song Default</option>
+                  <option value="cue">Church Cue (4+2 Gold)</option>
+                  <option value="pair2x2">Strict 2 Tamil + 2 Tanglish</option>
+                  <option value="split">Classic Split (2+2 / 3)</option>
+                </select>
+                <select id="studioBgOverride" class="form-select form-select-sm" style="width: auto;" aria-label="Presentation Background">
+                  <option value="black">Black Background (Default)</option>
+                  <option value="song">Use Song / Church Background</option>
+                  <option value="assets/images/bg-midnight-aurora.svg">Midnight Aurora</option>
+                  <option value="assets/images/bg-warm-sanctuary.svg">Warm Sanctuary</option>
+                  <option value="assets/images/bg-deep-cosmos.svg">Deep Cosmos</option>
+                  <option value="assets/images/bg-emerald-grace.svg">Emerald Grace</option>
+                  <option value="custom">Custom Color / Image</option>
+                </select>
+                <input id="studioCustomBgColor" type="color" class="form-control form-control-color form-control-sm d-none" value="#090D16" title="Custom Background Color">
+                <button id="studioUploadBgBtn" class="btn btn-outline-secondary btn-sm d-none" type="button" title="Upload Custom Background">
+                  <i class="bi bi-image"></i> Image
+                </button>
+                <input id="studioUploadBgInput" type="file" accept="image/*" class="d-none">
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Live Clock & Service Timer -->
+                <div class="wls-studio-clock-pill d-none d-xxl-flex align-items-center gap-2">
+                  <i class="bi bi-clock text-info"></i>
+                  <span id="studioLiveClock" class="font-monospace small">00:00:00</span>
+                  <span class="text-secondary">|</span>
+                  <span id="studioTimerDisplay" class="font-monospace small text-warning">00:00</span>
+                  <button id="studioTimerToggleBtn" class="btn btn-link btn-sm text-light p-0" type="button" title="Start/Pause Service Timer"><i class="bi bi-play-fill"></i></button>
+                  <button id="studioTimerResetBtn" class="btn btn-link btn-sm text-secondary p-0" type="button" title="Reset Service Timer"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </div>
+
+                <button id="exportPdfBtn" class="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1" type="button">
+                  <i class="bi bi-file-earmark-pdf-fill text-danger"></i> PDF
+                </button>
+                <button id="exportPptxBtn" class="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1" type="button">
+                  <i class="bi bi-file-earmark-slides-fill text-warning"></i> PPTX
+                </button>
+                <button id="studioPopoutBtn" class="btn btn-outline-info btn-sm d-inline-flex align-items-center gap-1" type="button" title="Open Projector Display Window">
+                  <i class="bi bi-window-plus"></i> 2nd Screen
+                </button>
+                <button id="studioStageWindowBtn" class="btn btn-outline-warning btn-sm d-inline-flex align-items-center gap-1" type="button" title="Open Stage Confidence Monitor Window">
+                  <i class="bi bi-person-video3"></i> Stage
+                </button>
+                <button id="enterFullscreenBtn" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1 fw-semibold" type="button">
+                  <i class="bi bi-arrows-fullscreen"></i> Fullscreen
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- Left Column: Setlist + Stage Control Deck -->
+            <div class="col-xl-3">
+              <div class="wls-card mb-3 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Service Setlist</h3>
+                  <button id="studioAddSongBtn" class="btn btn-primary btn-sm" type="button">
+                    <i class="bi bi-plus-lg"></i> Add Song
+                  </button>
+                </div>
+                <div id="setlistContainer" class="wls-setlist-scroll" style="max-height: 295px;"></div>
+              </div>
+
+              <!-- Stage Command Pad -->
+              <div class="wls-card">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-broadcast me-1 text-danger"></i>Stage Controls</h3>
+                  <span id="studioZoomLabel" class="small font-monospace text-secondary">100%</span>
+                </div>
+
+                <div class="row g-1 mb-2">
+                  <div class="col-6">
+                    <button id="studioModeLiveBtn" class="btn btn-success btn-sm w-100 fw-semibold" type="button">
+                      <i class="bi bi-broadcast-pin me-1"></i>LIVE
+                    </button>
+                  </div>
+                  <div class="col-6">
+                    <button id="studioBlackoutBtn" class="btn btn-outline-warning btn-sm w-100" type="button" title="Toggle Black Screen (B)">
+                      <i class="bi bi-moon-fill me-1"></i>Black (B)
+                    </button>
+                  </div>
+                  <div class="col-6">
+                    <button id="studioClearTextBtn" class="btn btn-outline-info btn-sm w-100" type="button" title="Keep background, hide lyrics (C)">
+                      <i class="bi bi-eraser-fill me-1"></i>Clear (C)
+                    </button>
+                  </div>
+                  <div class="col-6">
+                    <button id="studioLogoModeBtn" class="btn btn-outline-light btn-sm w-100" type="button" title="Show Church Logo Screen (L)">
+                      <i class="bi bi-shield-fill me-1"></i>Logo (L)
+                    </button>
+                  </div>
+                </div>
+
+                <div class="row g-2 align-items-center mb-2">
+                  <div class="col-6">
+                    <label for="studioTransitionSelect" class="form-label small text-secondary mb-1">Transition</label>
+                    <select id="studioTransitionSelect" class="form-select form-select-sm">
+                      <option value="fade">Smooth Fade</option>
+                      <option value="slide">Gentle Slide</option>
+                      <option value="cut">Instant Cut</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small text-secondary mb-1 d-block">Live Text Zoom</label>
+                    <div class="btn-group btn-group-sm w-100">
+                      <button id="studioZoomDownBtn" class="btn btn-outline-secondary" type="button" title="Smaller Text">A-</button>
+                      <button id="studioZoomResetBtn" class="btn btn-outline-secondary" type="button" title="Reset 100%">100%</button>
+                      <button id="studioZoomUpBtn" class="btn btn-outline-secondary" type="button" title="Larger Text">A+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mb-2">
+                  <label for="studioBgScrimRange" class="form-label small text-secondary mb-1">Background Dimming (<span id="studioBgScrimVal">35</span>%)</label>
+                  <input id="studioBgScrimRange" type="range" class="form-range" min="0" max="75" step="5" value="35">
+                </div>
+
+                <!-- Sanctuary Lower-Third Alert Banner -->
+                <div class="pt-2 border-top border-secondary-subtle">
+                  <label for="studioAlertInput" class="form-label small text-secondary mb-1">Lower-Third Banner (M)</label>
+                  <div class="input-group input-group-sm">
+                    <input id="studioAlertInput" type="text" class="form-control" placeholder="e.g. Welcome • Please Stand">
+                    <button id="studioAlertToggleBtn" class="btn btn-outline-primary" type="button">Show</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Program + Next Preview + Filmstrip -->
+            <div class="col-xl-9">
+              <div class="wls-card mb-3">
+                <div class="row g-3">
+                  <!-- LIVE ON AIR (Program) -->
+                  <div class="col-lg-8">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 overflow-hidden">
+                        <span id="studioOnAirBadge" class="wls-onair-pill live">ON AIR</span>
+                        <span id="studioCurrentSongBadge" class="badge text-bg-primary text-truncate" style="max-width: 175px;">No Song</span>
+                        <span id="studioCurrentSectionBadge" class="small text-secondary font-monospace text-truncate">—</span>
+                      </div>
+                      <span id="studioSlideCounter" class="wls-counter-pill flex-shrink-0">Slide 0 / 0</span>
+                    </div>
+
+                    <div id="studioSlideStage" class="wls-slide-stage-box wls-aspect-16-9">
+                      <div id="studioSlideContent" class="wls-slide-content"></div>
+                      <div id="studioLowerThirdBanner" class="wls-lower-third d-none"></div>
+                    </div>
+
+                    <div class="progress mt-2" style="height: 4px; background: rgba(255,255,255,0.06);">
+                      <div id="studioDeckProgressBar" class="progress-bar bg-primary" style="width: 0%;"></div>
+                    </div>
+                  </div>
+
+                  <!-- UP NEXT (Confidence Preview) -->
+                  <div class="col-lg-4 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                      <span class="small fw-bold text-uppercase text-info" style="letter-spacing: 0.08em;">
+                        <i class="bi bi-skip-forward-circle me-1"></i>Up Next (Preview)
+                      </span>
+                      <span class="small text-secondary">Click to advance</span>
+                    </div>
+
+                    <div id="studioNextSlideStage" class="wls-slide-stage-box wls-aspect-16-9 wls-next-preview-box" role="button" tabindex="0" title="Click to advance to next slide">
+                      <div id="studioNextSlideContent" class="wls-slide-content"></div>
+                    </div>
+
+                    <div class="wls-next-meta-card mt-2 flex-grow-1 d-flex flex-column justify-content-between">
+                      <div>
+                        <div class="small text-secondary">Next Slide:</div>
+                        <div id="studioNextSlideLabel" class="small fw-semibold text-light text-truncate">—</div>
+                      </div>
+                      <div class="mt-2 pt-2 border-top border-secondary-subtle">
+                        <div class="small text-secondary">Next Song in Queue:</div>
+                        <div id="studioNextSongLabel" class="small fw-semibold text-info text-truncate">—</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Presenter Transport Controls -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top border-secondary-subtle">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button id="studioFirstBtn" class="btn btn-outline-secondary btn-sm" type="button" title="First Slide (Home)">
+                      <i class="bi bi-skip-backward-fill"></i>
+                    </button>
+                    <button id="studioPrevBtn" class="btn btn-outline-light btn-sm px-3" type="button" title="Previous Slide (Left Arrow)">
+                      <i class="bi bi-arrow-left me-1"></i> Previous
+                    </button>
+                    <button id="studioNextBtn" class="btn btn-light btn-sm px-3 fw-semibold" type="button" title="Next Slide (Right Arrow / Space)">
+                      Next <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                  </div>
+                  <div class="small text-secondary d-none d-md-block">
+                    <kbd>←</kbd> <kbd>→</kbd> / <kbd>Space</kbd> Slides • <kbd>B</kbd> Black • <kbd>C</kbd> Clear • <kbd>L</kbd> Logo • <kbd>M</kbd> Banner • <kbd>F</kbd> Fullscreen
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Slide Deck Grid -->
+              <div class="wls-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <h3 class="h6 fw-semibold mb-0">All Slides (<span id="filmstripTotalCount">0</span>)</h3>
+                    <small class="text-secondary d-none d-sm-inline">Click any slide to jump live</small>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <input id="studioSlideFilterInput" type="search" class="form-control form-control-sm" placeholder="Filter slides..." style="width: 170px;">
+                    <div class="btn-group btn-group-sm" id="studioGridSizeGroup">
+                      <button type="button" class="btn btn-outline-secondary" data-size="compact" title="Compact Thumbnails">S</button>
+                      <button type="button" class="btn btn-outline-secondary active" data-size="normal" title="Standard Thumbnails">M</button>
+                      <button type="button" class="btn btn-outline-secondary" data-size="large" title="Large Thumbnails">L</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="slideFilmstrip" class="wls-filmstrip-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 5. PROJECTS & BACKUPS VIEW ==================== -->
+        <section id="view-projects" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Projects &amp; File Management</h2>
+              <p class="text-secondary small mb-0">Create, rename, duplicate, delete presentation projects, and manage JSON backups.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="importBackupBtn" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1" type="button">
+                <i class="bi bi-upload"></i> Import JSON Backup
+              </button>
+              <input id="importBackupInput" type="file" accept=".json,application/json" class="d-none">
+              <button id="exportBackupBtn" class="btn btn-outline-info btn-sm d-inline-flex align-items-center gap-1" type="button">
+                <i class="bi bi-download"></i> Export Full Backup
+              </button>
+              <button id="newProjectBtn" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" type="button">
+                <i class="bi bi-folder-plus"></i> Create Project
+              </button>
+            </div>
+          </div>
+
+          <div id="projectsGrid" class="row g-3"></div>
+        </section>
+
+        <!-- ==================== 5B. POWERPOINT LIBRARY VIEW ==================== -->
+        <section id="view-pptx" class="wls-view">
+          <!-- Library List Panel -->
+          <div id="pptxLibraryPanel">
+            <div class="wls-view-header mb-3">
+              <div>
+                <h2 class="h4 fw-bold mb-1">PowerPoint Library</h2>
+                <p class="text-secondary small mb-0">Import, store locally in IndexedDB, preview slides, and present .pptx files in fullscreen.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button id="pptxImportBtn" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" type="button">
+                  <i class="bi bi-file-earmark-arrow-up-fill"></i> Import PowerPoint
+                </button>
+                <input id="pptxFileInput" type="file" accept=".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint" multiple class="d-none">
+                <input id="pptxReplaceInput" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" class="d-none">
+              </div>
+            </div>
+
+            <!-- Drag & Drop Upload Zone -->
+            <div id="pptxDropZone" class="wls-dropzone mb-3" role="button" tabindex="0" aria-label="Drag and drop PowerPoint files">
+              <i class="bi bi-cloud-arrow-up-fill fs-2 text-primary mb-2"></i>
+              <div class="fw-semibold text-light">Drag &amp; drop PowerPoint files here, or click to browse</div>
+              <div class="small text-secondary mt-1">Supports multiple <code>.pptx</code> (full native rendering) and <code>.ppt</code> files • Saved automatically to IndexedDB</div>
+
+              <div id="pptxUploadProgressWrap" class="wls-upload-progress d-none mt-3 text-start">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span id="pptxUploadStatusLabel" class="fw-semibold text-light">Uploading...</span>
+                  <span id="pptxUploadStatusDetail" class="text-secondary">0%</span>
+                </div>
+                <div class="progress" style="height: 7px; background: rgba(255,255,255,0.08);">
+                  <div id="pptxUploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Search & Sort Bar -->
+            <div class="wls-card mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-8">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-dark border-secondary-subtle text-secondary"><i class="bi bi-search"></i></span>
+                    <input id="pptxSearchInput" type="search" class="form-control" placeholder="Search imported PowerPoint decks by title or filename...">
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <select id="pptxSortSelect" class="form-select form-select-sm" aria-label="Sort PowerPoint presentations">
+                    <option value="newest">Newest Imported</option>
+                    <option value="title">Title A–Z</option>
+                    <option value="slides">Most Slides</option>
+                    <option value="size">Largest File</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="pptxCountLabel" class="small text-secondary mb-2">0 presentations stored locally</div>
+            <div id="pptxCardsGrid" class="row g-3"></div>
+          </div>
+
+          <!-- Open PowerPoint Detail Viewer -->
+          <div id="pptxDetailPanel" class="d-none">
+            <div class="wls-card mb-3 py-2 px-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <button id="pptxBackToLibraryBtn" class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button">
+                    <i class="bi bi-arrow-left me-1"></i>Library
+                  </button>
+                  <div class="min-w-0">
+                    <h2 id="pptxDetailTitle" class="h6 fw-bold mb-0 text-truncate">Presentation</h2>
+                    <div id="pptxDetailMeta" class="small text-secondary text-truncate">—</div>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button id="pptxDetailDownloadBtn" class="btn btn-outline-info btn-sm" type="button">
+                    <i class="bi bi-download me-1"></i>Download Original
+                  </button>
+                  <button id="pptxDetailRenameBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                    <i class="bi bi-pencil me-1"></i>Rename
+                  </button>
+                  <button id="pptxDetailPresentBtn" class="btn btn-primary btn-sm fw-semibold" type="button">
+                    <i class="bi bi-arrows-fullscreen me-1"></i>Present (Fullscreen)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Legacy .ppt Conversion Workflow Notice -->
+            <div id="pptxLegacyNotice" class="wls-card border-warning d-none">
+              <div class="d-flex flex-wrap align-items-start gap-3">
+                <i class="bi bi-exclamation-triangle-fill fs-2 text-warning"></i>
+                <div class="flex-grow-1">
+                  <h3 class="h6 fw-bold text-warning mb-1">Legacy Binary .PPT Format Detected</h3>
+                  <p class="small text-secondary mb-2">
+                    Your original <code>.ppt</code> file is safely saved in IndexedDB for download, but browsers cannot natively render legacy binary <code>.ppt</code> layouts without conversion to OpenXML <code>.pptx</code>.
+                  </p>
+                  <div class="small text-light mb-3">
+                    <strong>Quick MacBook Conversion:</strong> Open the file in <strong>Apple Keynote</strong> or <strong>Microsoft PowerPoint</strong> → <em>File → Export To / Save As → PowerPoint (.pptx)</em> (or run <code>soffice --headless --convert-to pptx file.ppt</code> if LibreOffice is installed), then upload the <code>.pptx</code> below:
+                  </div>
+                  <button id="pptxReplaceWithPptxBtn" class="btn btn-warning btn-sm fw-semibold" type="button">
+                    <i class="bi bi-arrow-repeat me-1"></i>Upload Converted .PPTX
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- High-Fidelity PPTX Workspace -->
+            <div id="pptxDetailWorkspace" class="row g-3">
+              <div class="col-lg-9">
+                <div class="wls-card">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small text-secondary fw-semibold">Original Slide Preview</span>
+                    <span id="pptxDetailCounter" class="wls-counter-pill">Slide 1 / 1</span>
+                  </div>
+                  <div class="wls-stage-outer">
+                    <div id="pptxDetailStage" class="wls-slide-stage-box wls-aspect-16-9">
+                      <div id="pptxDetailStageContent" class="wls-pptx-stage-content"></div>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top border-secondary-subtle">
+                    <div class="d-flex gap-2">
+                      <button id="pptxDetailPrevBtn" class="btn btn-outline-light btn-sm px-3" type="button">
+                        <i class="bi bi-arrow-left me-1"></i>Previous
+                      </button>
+                      <button id="pptxDetailNextBtn" class="btn btn-light btn-sm px-3 fw-semibold" type="button">
+                        Next<i class="bi bi-arrow-right ms-1"></i>
+                      </button>
+                    </div>
+                    <div class="small text-secondary d-none d-md-block">
+                      <kbd>←</kbd> <kbd>→</kbd> / <kbd>Space</kbd> Navigate &nbsp;•&nbsp; <kbd>F</kbd> Fullscreen
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-3">
+                <div class="wls-card h-100">
+                  <h3 class="h6 fw-semibold mb-2">Slides (Original Order)</h3>
+                  <div id="pptxDetailThumbnails" class="wls-pptx-detail-thumbs"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 5C. TAMIL + TANGLISH SONG GENERATOR VIEW ==================== -->
+        <section id="view-generator" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">WORSHIP LYRICS GENERATOR &amp; FORMATTER</h2>
+              <p class="text-secondary small mb-0">
+                Church projection formatting (<strong>4→2+2</strong>, keep <strong>3-line</strong> stanzas, preserve <strong>Tamil/English</strong>, <code>-2/-4</code>, <code>BGM</code>) + multiple slide methods &amp; strict <strong>2+2 PPTX</strong>.
+              </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="genLoadSampleBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                <i class="bi bi-magic me-1"></i>Load Sample
+              </button>
+              <button id="genUploadTxtBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                <i class="bi bi-file-earmark-text me-1"></i>Upload .txt
+              </button>
+              <input id="genUploadTxtInput" type="file" accept=".txt,text/plain" class="d-none">
+              <button id="genAddSongBtn" class="btn btn-outline-info btn-sm" type="button">
+                <i class="bi bi-plus-circle me-1"></i>Add Song
+              </button>
+              <button id="genSaveToPptxLibBtn" class="btn btn-outline-light btn-sm" type="button">
+                <i class="bi bi-database-add me-1"></i>Save to PowerPoint Library
+              </button>
+              <button id="genExportPptxBtn" class="btn btn-warning btn-sm fw-semibold text-dark" type="button">
+                <i class="bi bi-file-earmark-slides-fill me-1"></i>Export PPTX
+              </button>
+              <button id="genPresentBtn" class="btn btn-primary btn-sm fw-semibold" type="button">
+                <i class="bi bi-play-fill me-1"></i>Present
+              </button>
+            </div>
+          </div>
+
+          <!-- Try Generator Methods Bar -->
+          <div class="wls-card mb-3 py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <span class="small fw-semibold text-info text-uppercase" style="letter-spacing: 0.06em;">
+                <i class="bi bi-cpu me-1"></i>Select Formatting / Generation Method (Try Different Styles)
+              </span>
+              <span id="genMethodDesc" class="small text-secondary text-truncate">
+                Divides 4-line stanzas into 2+2 with a line break, keeps 3-line stanzas intact &amp; preserves all lyrics.
+              </span>
+            </div>
+            <div id="genMethodPills" class="wls-method-grid">
+              <button type="button" class="wls-method-card active" data-method="projection_smart">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold small text-light">1. Smart Projection</span>
+                  <span class="badge text-bg-primary">4→2+2 • Keep 3s</span>
+                </div>
+                <div class="text-secondary mt-1" style="font-size: 0.72rem;">Verbatim Tamil + English • Preserves -2 / -4 / BGM</div>
+              </button>
+              <button type="button" class="wls-method-card" data-method="bilingual_mirror">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold small text-light">2. Projection + Tanglish</span>
+                  <span class="badge text-bg-info">Mirror Stanzas</span>
+                </div>
+                <div class="text-secondary mt-1" style="font-size: 0.72rem;">4→2+2 &amp; Keep 3s + Auto Tanglish per slide</div>
+              </button>
+              <button type="button" class="wls-method-card" data-method="strict_pairs">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold small text-light">3. Strict 2-Line Pairs</span>
+                  <span class="badge text-bg-dark border border-secondary-subtle">Max 2 Lines</span>
+                </div>
+                <div class="text-secondary mt-1" style="font-size: 0.72rem;">Split every block to max 2 lines per slide</div>
+              </button>
+              <button type="button" class="wls-method-card" data-method="compact_stanza">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold small text-light">4. Compact Stanza</span>
+                  <span class="badge text-bg-dark border border-secondary-subtle">Keep 2/3/4</span>
+                </div>
+                <div class="text-secondary mt-1" style="font-size: 0.72rem;">Keep 4-line choruses on 1 slide; split 5+</div>
+              </button>
+              <button type="button" class="wls-method-card" data-method="rolling_overlap">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold small text-light">5. Smart Yellow Preview</span>
+                  <span class="badge text-bg-warning text-dark">Dynamic + 2Y</span>
+                </div>
+                <div class="text-secondary mt-1" style="font-size: 0.72rem;">2/3/4 stanzas kept + 2Y (#FFFF00) • Inline (BGM)</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sample PPTX Upload, Auto Style Cloner & Worship Remix Ideas -->
+          <div id="genSampleTemplateCard" class="wls-card mb-3 py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="small fw-semibold text-success text-uppercase" style="letter-spacing: 0.06em;">
+                  <i class="bi bi-palette2 me-1"></i>Sample PPT Style Cloner
+                </span>
+                <small class="text-secondary d-none d-md-inline">Upload any .pptx to match its background, fonts, colors, overlap &amp; layout automatically</small>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button id="genUploadSamplePptBtn" class="btn btn-outline-success btn-sm fw-semibold" type="button">
+                  <i class="bi bi-file-earmark-arrow-up me-1"></i>Upload Sample .pptx
+                </button>
+                <input id="genUploadSamplePptInput" type="file" accept=".pptx" class="d-none">
+                <select id="genSampleLibrarySelect" class="form-select form-select-sm" style="width: 195px; padding-right: 2rem;" title="Clone style from an existing PowerPoint Library deck">
+                  <option value="">Clone from Library...</option>
+                </select>
+                <button id="genBuildDemoSamplePptBtn" class="btn btn-outline-info btn-sm" type="button" title="Test style cloning with a synthesized Midnight Gold sample .pptx">
+                  <i class="bi bi-stars me-1"></i>Test Styled Sample
+                </button>
+                <button id="genClearTemplateBtn" class="btn btn-outline-danger btn-sm d-none" type="button" title="Clear cloned PPT style">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Blueprint & New Ideas Enhancement Bar -->
+            <div id="genSampleBlueprintBox" class="d-none mt-2 pt-2 border-top border-secondary-subtle">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <div id="genTplBgSwatch" class="rounded border border-secondary" style="width: 38px; height: 22px; background: #000;"></div>
+                  <span id="genTplSourceLabel" class="small fw-semibold text-light">Cloned Template</span>
+                  <span id="genTplPatternBadge" class="badge text-bg-info">Pattern</span>
+                  <span id="genTplTypographyBadge" class="badge text-bg-dark border border-secondary-subtle">Font • Size • Color</span>
+                </div>
+                <div class="btn-group btn-group-sm" id="genRemixPresetGroup" role="group" aria-label="Style Remix Presets">
+                  <button type="button" class="btn btn-info active" data-remix="exact">Exact Clone</button>
+                  <button type="button" class="btn btn-outline-info" data-remix="sanctuary_glow">Scrim + Glow</button>
+                  <button type="button" class="btn btn-outline-info" data-remix="worship_pro_hud">HUD (Pill + Bar)</button>
+                  <button type="button" class="btn btn-outline-info" data-remix="minimal_blackout">Blackout Minimal</button>
+                </div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-3 small">
+                <div class="d-flex align-items-center gap-2">
+                  <label for="genTplScrimRange" class="text-secondary mb-0" style="font-size: 0.75rem;">Bg Dimming (<span id="genTplScrimVal">0%</span>)</label>
+                  <input id="genTplScrimRange" type="range" min="0" max="75" value="0" class="form-range" style="width: 90px;">
+                </div>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="genTplShadowCheck" checked>
+                  <label class="form-check-label text-light" for="genTplShadowCheck" style="font-size: 0.78rem;">Drop Shadow Glow</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="genTplSectionPillCheck">
+                  <label class="form-check-label text-light" for="genTplSectionPillCheck" style="font-size: 0.78rem;">Section Cue Pill</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="genTplProgressBarCheck">
+                  <label class="form-check-label text-light" for="genTplProgressBarCheck" style="font-size: 0.78rem;">Worship Progress Bar</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Manual Edit Protection Banner (shown if settings change while manual edits are active) -->
+          <div id="genManualConflictBanner" class="alert alert-warning d-none py-2 px-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="small">
+              <i class="bi bi-shield-lock-fill me-1"></i>
+              <strong>Manual slide edits protected:</strong>
+              <span id="genManualConflictMsg">Settings changed (Preview would build 0 slides). Manual edits were NOT overwritten.</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button id="genApplyOverwriteBtn" class="btn btn-dark btn-sm fw-semibold" type="button">Apply New Settings</button>
+              <button id="genKeepManualBtn" class="btn btn-outline-dark btn-sm" type="button">Keep Manual Edits</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- Left Column: Input, Rules Options, Transliteration & Song Queue -->
+            <div class="col-xl-6">
+              <div class="wls-card mb-3">
+                <div class="row g-2 mb-2">
+                  <div class="col-md-7">
+                    <label for="genSongTitle" class="form-label small text-secondary mb-1">1. Song Title (Optional if multiple songs pasted with titles)</label>
+                    <input id="genSongTitle" type="text" class="form-control" placeholder="e.g. என் இயேசுவே உம்மை துதித்திடுவேன்">
+                  </div>
+                  <div class="col-md-5">
+                    <label for="genTargetPptxSelect" class="form-label small text-secondary mb-1">Target PowerPoint</label>
+                    <select id="genTargetPptxSelect" class="form-select form-select-sm" style="padding-right: 2rem;">
+                      <option value="new">New PowerPoint (.pptx)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                  <label for="genTamilLyrics" class="form-label small text-secondary mb-0">2. Paste or Type Lyrics <span class="text-info">(1× Enter = New Line • 2× Enter = New Stanza)</span></label>
+                  <div class="d-flex align-items-center gap-2">
+                    <span id="genDraftLocalBadge" class="badge text-bg-dark border border-secondary-subtle" style="font-size: 0.68rem;" title="Draft saved locally in browser LocalStorage (not cloud-synced)">Local Draft</span>
+                    <button id="genUndoBtn" class="btn btn-outline-secondary btn-sm py-0 px-1" type="button" title="Undo (Cmd/Ctrl+Z)" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
+                    <button id="genRedoBtn" class="btn btn-outline-secondary btn-sm py-0 px-1" type="button" title="Redo (Cmd/Ctrl+Shift+Z)" disabled><i class="bi bi-arrow-clockwise"></i></button>
+                    <button id="genClearInputBtn" class="btn btn-link btn-sm text-secondary p-0 text-decoration-none" type="button">Clear</button>
+                  </div>
+                </div>
+                <textarea id="genTamilLyrics" class="form-control wls-tamil-textarea mb-3" rows="8" placeholder="1. Song Title&#10;&#10;Chorus:&#10;Line 1&#10;Line 2 -2&#10;Line 3&#10;Line 4&#10;&#10;BGM&#10;&#10;Verse 1:&#10;3-line stanza stays together..."></textarea>
+
+                <!-- Rule & Formatting Options -->
+                <div class="row g-2 align-items-center mb-3 p-2 rounded-3" style="background: rgba(255,255,255,0.025); border: 1px solid var(--wls-border);">
+                  <div class="col-sm-4">
+                    <label for="genBreakModeSelect" class="form-label text-secondary mb-1" style="font-size: 0.72rem;">Long Sentence Break</label>
+                    <select id="genBreakModeSelect" class="form-select form-select-sm">
+                      <option value="balanced" selected>Balanced (~46 chars)</option>
+                      <option value="short">Short Lines (~32 chars)</option>
+                      <option value="preserve">Keep Exact Line Breaks</option>
+                    </select>
+                  </div>
+                  <div id="genBilingualStyleWrap" class="col-sm-4 d-none">
+                    <label for="genBilingualStyle" class="form-label text-secondary mb-1" style="font-size: 0.72rem;">Tanglish Layout</label>
+                    <select id="genBilingualStyle" class="form-select form-select-sm">
+                      <option value="same_slide" selected>Same Slide (Tamil + Tanglish)</option>
+                      <option value="alternating">Alternating Slides</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-8 d-flex flex-wrap align-items-center gap-3 pt-sm-3">
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" id="genKeepSectionLabels" checked>
+                      <label class="form-check-label small text-light" for="genKeepSectionLabels">Keep Labels (Chorus/Verse)</label>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" id="genPrefixSongKeyword">
+                      <label class="form-check-label small text-light" for="genPrefixSongKeyword">Prefix <code>SONG:</code></label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Smart Yellow Preview Configurable Settings (Method 5) -->
+                <div id="genRollingConfigCard" class="d-none p-2 mb-3 rounded-3" style="background: rgba(255, 255, 0, 0.06); border: 1px solid rgba(255, 255, 0, 0.35);">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <span class="small fw-semibold text-warning">
+                      <i class="bi bi-layers-half me-1"></i>Smart 2-Line Yellow Preview Settings
+                    </span>
+                    <button id="genRollSample18Btn" class="btn btn-outline-warning btn-sm py-0 px-2" type="button">
+                      <i class="bi bi-magic me-1"></i>Load Worship Sample
+                    </button>
+                  </div>
+                  <div class="row g-2 align-items-end mb-2">
+                    <div class="col-6">
+                      <label for="genRollLinesPerSlide" class="form-label text-secondary mb-1" style="font-size: 0.72rem;">Max White Lines / Slide</label>
+                      <input id="genRollLinesPerSlide" type="number" min="2" max="8" value="4" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                      <label for="genRollOverlapLines" class="form-label text-secondary mb-1" style="font-size: 0.72rem;">Yellow Preview Lines</label>
+                      <input id="genRollOverlapLines" type="number" min="0" max="4" value="2" class="form-control form-control-sm">
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div class="btn-group btn-group-sm" role="group" id="genRollModeGroup" aria-label="Generation Mode">
+                      <button type="button" class="btn btn-warning active" data-roll-mode="section">Smart Stanza</button>
+                      <button type="button" class="btn btn-outline-warning" data-roll-mode="continuous">Continuous</button>
+                      <button type="button" class="btn btn-outline-warning" data-roll-mode="manual">Manual Arrange</button>
+                    </div>
+                    <small id="genRollFormulaText" class="text-light fw-medium" style="font-size: 0.74rem;">
+                      2/3/4 stanzas intact + next 2 Yellow lines
+                    </small>
+                  </div>
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top border-secondary-subtle">
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="genRollYellowEnabled" checked>
+                        <label class="form-check-label small text-warning fw-semibold" for="genRollYellowEnabled">Yellow Preview</label>
+                      </div>
+                      <input id="genRollYellowColor" type="color" class="form-control form-control-color form-control-sm" value="#FFFF00" style="min-width: 34px; height: 28px;" title="Yellow Preview Color (#FFFF00)">
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" id="genRollLabeledOutput" checked>
+                      <label class="form-check-label small text-light" for="genRollLabeledOutput" title="Output text using SLIDE N:, [WHITE], and [YELLOW PREVIEW] tags">SLIDE / [WHITE] / [YELLOW] Labels</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button id="genTanglishBtn" class="btn btn-primary btn-sm" type="button">
+                    <i class="bi bi-translate me-1"></i>Generate Tanglish
+                  </button>
+                  <button id="genEditTanglishBtn" class="btn btn-outline-warning btn-sm" type="button">
+                    <i class="bi bi-pencil-square me-1"></i>Edit Tanglish
+                  </button>
+                  <div class="form-check form-switch mb-0 ms-1">
+                    <input class="form-check-input" type="checkbox" id="genAutoSplitLongLines" checked>
+                    <label class="form-check-label small text-light" for="genAutoSplitLongLines" title="Automatically split lines wider than 16:9 slide at natural phrase boundaries">
+                      Auto-Split 16:9 Overflow
+                    </label>
+                  </div>
+                  <div class="input-group input-group-sm ms-1" style="width: auto;">
+                    <span class="input-group-text bg-dark border-secondary-subtle">
+                      <input class="form-check-input mt-0" type="checkbox" id="genShowEndWord" checked title="Show END word on last lyric slide">
+                    </span>
+                    <input id="genEndWordText" type="text" class="form-control" value="END" style="width: 72px;" placeholder="END" aria-label="Last slide end word">
+                    <input id="genEndWordColor" type="color" class="form-control form-control-color" value="#FF3B30" style="min-width: 34px;" title="End word color">
+                  </div>
+                  <button id="genSlidesBtn" class="btn btn-success btn-sm fw-semibold ms-auto" type="button">
+                    <i class="bi bi-layers-fill me-1"></i>Format &amp; Build Slides
+                  </button>
+                </div>
+              </div>
+
+              <!-- Generation Preview Before Saving & Manual Slide Arranger -->
+              <div id="genManualArrangerCard" class="wls-card mb-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <h3 class="h6 fw-semibold mb-0"><i class="bi bi-kanban me-2 text-warning"></i>Generation Preview &amp; Manual Arrangement</h3>
+                    <span id="genManualStatusBadge" class="badge text-bg-dark border border-secondary-subtle">Auto Preview</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-1">
+                    <button id="genAddManualSlideBtn" class="btn btn-outline-info btn-sm py-0 px-2" type="button" title="Add custom slide">
+                      <i class="bi bi-plus-lg"></i> Add Slide
+                    </button>
+                    <button id="genResetManualBtn" class="btn btn-outline-secondary btn-sm py-0 px-2 d-none" type="button" title="Discard manual edits and rebuild from settings">
+                      <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                  </div>
+                </div>
+                <div id="genManualArrangerList" style="max-height: 360px; overflow-y: auto;">
+                  <div class="text-center text-secondary small py-3">
+                    Generated slides will appear here for pre-save review, inline editing &amp; manual reordering.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tanglish Preview & Line-by-Line Verification -->
+              <div class="wls-card mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-list-check me-2 text-info"></i>Line Verification &amp; Tanglish Preview</h3>
+                  <small class="text-secondary">Preserves -2 / -4 / BGM • Never translates meaning</small>
+                </div>
+                <div id="genTanglishPreview" style="max-height: 330px; overflow-y: auto;">
+                  <div class="text-center text-secondary small py-4">
+                    Paste lyrics above or click <strong>Load Sample</strong> to format &amp; preview.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multi-Song Deck Queue -->
+              <div class="wls-card">
+                <h3 class="h6 fw-semibold mb-2"><i class="bi bi-collection me-2 text-primary"></i>Songs Queued for Deck</h3>
+                <div id="genSongQueue" class="d-flex flex-column gap-1"></div>
+              </div>
+            </div>
+
+            <!-- Right Column: PowerPoint-Ready Copy Output + 16:9 Slide Preview & Validation -->
+            <div class="col-xl-6">
+              <div class="wls-sticky-panel">
+                <!-- PowerPoint-Ready Formatted Lyrics Output (Rule 14) -->
+                <div class="wls-card mb-3">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div>
+                      <h3 class="h6 fw-semibold mb-0">
+                        <i class="bi bi-clipboard2-check-fill me-2 text-success"></i>Formatted Lyrics (Ready to Copy into PowerPoint)
+                      </h3>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <button id="genCopyFormattedBtn" class="btn btn-success btn-sm fw-semibold" type="button">
+                        <i class="bi bi-clipboard me-1"></i>Copy All
+                      </button>
+                      <button id="genDownloadTxtBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Download formatted .txt">
+                        <i class="bi bi-download"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="genFormatterStats" class="d-flex flex-wrap gap-1 mb-2"></div>
+                  <textarea id="genFormattedOutput" class="form-control wls-tamil-textarea wls-formatted-output" rows="10" readonly placeholder="Formatted church-projection lyrics will appear here — 4-line stanzas split into 2+2 with a blank line break, 3-line stanzas kept together, titles & repetitions preserved."></textarea>
+                </div>
+
+                <!-- 16:9 Slide Preview -->
+                <div class="wls-card mb-3">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 overflow-hidden">
+                      <h3 class="h6 fw-semibold mb-0 text-nowrap">Slide Preview (16:9)</h3>
+                      <span id="genPreviewSectionLabel" class="small text-secondary text-truncate">—</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                      <button id="genCopyCurrentSlideBtn" class="btn btn-outline-info btn-sm py-0 px-2 text-nowrap" type="button" title="Copy only this slide's text">
+                        <i class="bi bi-clipboard"></i> Copy Slide
+                      </button>
+                      <span id="genPreviewCounter" class="wls-counter-pill text-nowrap">Slide 0 / 0</span>
+                    </div>
+                  </div>
+
+                  <div id="genSlidePreviewStage" class="wls-slide-stage-box wls-aspect-16-9">
+                    <div id="genSlidePreviewContent" class="wls-gen-stage-content"></div>
+                  </div>
+
+                  <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                      <button id="genFirstSlideBtn" class="btn btn-sm btn-outline-secondary" type="button" title="First slide"><i class="bi bi-skip-start-fill"></i></button>
+                      <button id="genPrevSlideBtn" class="btn btn-sm btn-outline-secondary" type="button"><i class="bi bi-chevron-left"></i> Prev</button>
+                    </div>
+                    <small id="genPreviewSpecHint" class="text-secondary text-truncate">Smart Church Projection • Centered 16:9</small>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                      <button id="genNextSlideBtn" class="btn btn-sm btn-outline-secondary" type="button">Next <i class="bi bi-chevron-right"></i></button>
+                      <button id="genLastSlideBtn" class="btn btn-sm btn-outline-secondary" type="button" title="Last slide"><i class="bi bi-skip-end-fill"></i></button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Final Validation Report -->
+                <div id="genValidationReport" class="wls-card mb-3 d-none"></div>
+
+                <!-- Generated Slide Thumbnails -->
+                <div class="wls-card">
+                  <h3 class="h6 fw-semibold mb-2">Generated Slide Cards</h3>
+                  <div id="genSlideThumbnails" class="wls-filmstrip-grid" style="max-height: 240px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 6. CHURCH SETTINGS VIEW ==================== -->
+        <section id="view-settings" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Church Settings &amp; Slide Defaults</h2>
+              <p class="text-secondary small mb-0">Configure sanctuary branding, typography standards, resolution, and default backgrounds.</p>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="resetSettingsBtn" class="btn btn-outline-secondary btn-sm" type="button">Reset Defaults</button>
+              <button id="saveSettingsBtn" class="btn btn-primary btn-sm" type="button"><i class="bi bi-check-lg me-1"></i>Save Settings</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-5">
+              <div class="wls-card h-100">
+                <h3 class="h6 fw-semibold mb-3"><i class="bi bi-building me-2 text-primary"></i>Church Identity &amp; Output</h3>
+                <div class="mb-3">
+                  <label for="setChurchName" class="form-label small text-secondary">Church / Ministry Name</label>
+                  <input id="setChurchName" type="text" class="form-control" placeholder="e.g. Grace Sanctuary Tamil Church">
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small text-secondary d-block">Church Logo</label>
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="wls-logo-preview-box">
+                      <img id="setLogoPreview" src="assets/icons/logo.svg" alt="Church Logo Preview">
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                      <label for="setLogoInput" class="btn btn-outline-light btn-sm mb-0">
+                        <i class="bi bi-upload me-1"></i> Upload Logo
+                      </label>
+                      <input id="setLogoInput" type="file" accept="image/*" class="d-none">
+                      <button id="setRemoveLogoBtn" class="btn btn-outline-danger btn-sm" type="button">Remove Logo</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label for="setResolution" class="form-label small text-secondary">Slide Resolution (16:9 Widescreen)</label>
+                  <select id="setResolution" class="form-select">
+                    <option value="1920x1080">1920 × 1080 (Full HD 16:9)</option>
+                    <option value="1280x720">1280 × 720 (HD 16:9)</option>
+                    <option value="3840x2160">3840 × 2160 (4K UHD 16:9)</option>
+                  </select>
+                </div>
+
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="setShowLogoOnTitle" checked>
+                  <label class="form-check-label small" for="setShowLogoOnTitle">Show Church Name on Song Title Slides</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="wls-card h-100">
+                <h3 class="h6 fw-semibold mb-3"><i class="bi bi-fonts me-2 text-info"></i>Default Typography &amp; Background</h3>
+                <div class="row g-3">
+                  <div class="col-md-8">
+                    <label for="setTamilFont" class="form-label small text-secondary">Default Tamil Font</label>
+                    <select id="setTamilFont" class="form-select">
+                      <option value="'Latha', 'Tamil Sangam MN', 'Noto Sans Tamil', sans-serif">Latha Bold (Recommended • Noto Sans Tamil fallback)</option>
+                      <option value="'Noto Sans Tamil', 'Latha', sans-serif">Noto Sans Tamil</option>
+                      <option value="'Tamil Sangam MN', 'Latha', sans-serif">Tamil Sangam MN (macOS Native)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="setTamilSize" class="form-label small text-secondary">Default Tamil Size (px)</label>
+                    <input id="setTamilSize" type="number" class="form-control" min="20" max="80" value="40">
+                  </div>
+
+                  <div class="col-md-8">
+                    <label for="setTanglishFont" class="form-label small text-secondary">Default Tanglish Font</label>
+                    <select id="setTanglishFont" class="form-select">
+                      <option value="'Amasis MT Pro', 'Amasis MT', 'Charter', 'Georgia', 'Noto Serif', serif">Amasis MT Pro Bold (Charter / Georgia fallback)</option>
+                      <option value="'Noto Serif', 'Georgia', serif">Noto Serif</option>
+                      <option value="'Inter', system-ui, sans-serif">Inter Clean Sans</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="setTanglishSize" class="form-label small text-secondary">Default Tanglish Size (px)</label>
+                    <input id="setTanglishSize" type="number" class="form-control" min="20" max="88" value="48">
+                  </div>
+
+                  <div class="col-md-4">
+                    <label for="setAlignment" class="form-label small text-secondary">Default Text Alignment</label>
+                    <select id="setAlignment" class="form-select">
+                      <option value="center">Center (Recommended)</option>
+                      <option value="left">Left</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="setLineSpacing" class="form-label small text-secondary">Default Line Spacing</label>
+                    <input id="setLineSpacing" type="number" class="form-control" min="1.0" max="2.5" step="0.1" value="1.5">
+                  </div>
+                  <div class="col-md-4">
+                    <label for="setTextColor" class="form-label small text-secondary">Default Text Color</label>
+                    <input id="setTextColor" type="color" class="form-control form-control-color w-100" value="#FFFFFF">
+                  </div>
+
+                  <div class="col-md-7">
+                    <label for="setDefaultBg" class="form-label small text-secondary">Default Presentation Background</label>
+                    <select id="setDefaultBg" class="form-select">
+                      <option value="black">Pure Black (#000000) — Recommended</option>
+                      <option value="assets/images/bg-midnight-aurora.svg">Midnight Aurora</option>
+                      <option value="assets/images/bg-warm-sanctuary.svg">Warm Sanctuary</option>
+                      <option value="assets/images/bg-deep-cosmos.svg">Deep Cosmos</option>
+                      <option value="assets/images/bg-emerald-grace.svg">Emerald Grace</option>
+                      <option value="custom-color">Custom Solid Color</option>
+                      <option value="custom-image">Custom Background Image</option>
+                    </select>
+                  </div>
+                  <div class="col-md-5 d-flex align-items-end gap-2">
+                    <input id="setCustomBgColor" type="color" class="form-control form-control-color d-none" value="#05070E">
+                    <label id="setCustomBgImageLabel" for="setCustomBgImageInput" class="btn btn-outline-light btn-sm w-100 d-none mb-0">
+                      <i class="bi bi-image me-1"></i> Choose Image
+                    </label>
+                    <input id="setCustomBgImageInput" type="file" accept="image/*" class="d-none">
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="setSlideLayoutMode" class="form-label small text-secondary">Default Slide Output Style</label>
+                    <select id="setSlideLayoutMode" class="form-select">
+                      <option value="cue">Church Cue Mode (White Stanza + Gold 2-Line Next Preview)</option>
+                      <option value="split">Classic Split Mode (2+2 / 3 / 3+2)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="setNextCueColor" class="form-label small text-secondary">Next Cue Color</label>
+                    <input id="setNextCueColor" type="color" class="form-control form-control-color w-100" value="#FFC000">
+                  </div>
+                  <div class="col-md-3 d-flex flex-column justify-content-end gap-1">
+                    <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="setNumberVerses" checked>
+                      <label class="form-check-label small" for="setNumberVerses">Number Verses (1., 2.)</label>
+                    </div>
+                    <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="setIncludeTitleSlide" checked>
+                      <label class="form-check-label small" for="setIncludeTitleSlide">Include Title Slide</label>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="setEndWordText" class="form-label small text-secondary">Default Last Slide End Word (Red)</label>
+                    <div class="input-group input-group-sm">
+                      <div class="input-group-text bg-dark border-secondary-subtle">
+                        <input class="form-check-input mt-0" type="checkbox" id="setShowEndWord" checked aria-label="Show End word on last slide">
+                      </div>
+                      <input id="setEndWordText" type="text" class="form-control" value="END" placeholder="END">
+                      <input id="setEndWordColor" type="color" class="form-control form-control-color" value="#FF3B30" title="End word color">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 9. LIVE LYRICS CONTROL VIEW ==================== -->
+        <section id="view-live-control" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Live Lyrics Control Console</h2>
+              <p class="text-secondary small mb-0">Select any song and click any slide to project immediately to the Projector &amp; Stage Confidence Monitor.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span id="liveProjConnBadge" class="badge text-bg-secondary"><i class="bi bi-plug me-1"></i>Projector: Not Connected</span>
+              <span id="liveStageConnBadge" class="badge text-bg-secondary"><i class="bi bi-plug me-1"></i>Stage Monitor: Not Connected</span>
+              <button id="liveOpenProjectorBtn" class="btn btn-warning btn-sm fw-semibold text-dark" type="button">
+                <i class="bi bi-display me-1"></i>Open Projector
+              </button>
+              <button id="liveOpenStageBtn" class="btn btn-outline-warning btn-sm" type="button">
+                <i class="bi bi-person-video3 me-1"></i>Open Stage Monitor
+              </button>
+              <button id="liveResyncBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Force Sync All Connected Windows">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Disconnected Window Notice -->
+          <div id="liveConnWarningBanner" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 small">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span id="liveConnWarningText">Projector Display and Stage Confidence Monitor windows are not connected yet.</span>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="liveWarnOpenProjectorBtn" class="btn btn-warning btn-sm text-dark fw-semibold py-0 px-2" type="button">Launch Projector</button>
+              <button id="liveWarnOpenStageBtn" class="btn btn-dark btn-sm py-0 px-2" type="button">Launch Stage Monitor</button>
+            </div>
+          </div>
+
+          <!-- Active Live Status & Screen Control Bar -->
+          <div class="wls-card mb-3 py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+                <span id="liveCurrentModeBadge" class="badge text-bg-success">ON AIR • LIVE</span>
+                <span id="liveCurrentSongTitle" class="fw-bold text-light text-truncate" style="max-width: 280px;">No Song Selected</span>
+                <span id="liveCurrentSlideCounter" class="wls-counter-pill font-monospace">Ready</span>
+              </div>
+
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button id="livePrevSlideBtn" class="btn btn-outline-light btn-sm" type="button" title="Previous Slide (Left Arrow)">
+                  <i class="bi bi-arrow-left me-1"></i>Prev Slide
+                </button>
+                <button id="liveNextSlideBtn" class="btn btn-warning btn-sm text-dark fw-bold" type="button" title="Next Slide (Right Arrow / Space)">
+                  Next Slide<i class="bi bi-arrow-right ms-1"></i>
+                </button>
+                <span class="text-secondary d-none d-md-inline">|</span>
+                <button id="liveBlankBtn" class="btn btn-outline-danger btn-sm" type="button" title="Blank Projector Screen (B)">
+                  <i class="bi bi-moon-fill me-1"></i>Blank (B)
+                </button>
+                <button id="liveClearBtn" class="btn btn-outline-info btn-sm" type="button" title="Clear Lyrics Text (C)">
+                  <i class="bi bi-eraser-fill me-1"></i>Clear (C)
+                </button>
+                <button id="liveRestoreBtn" class="btn btn-success btn-sm fw-semibold" type="button" title="Restore Live Screen (R)">
+                  <i class="bi bi-play-circle-fill me-1"></i>Restore (R)
+                </button>
+                <button id="liveLogoScreenBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Show Church Logo">
+                  Logo
+                </button>
+                <button id="liveQuickCountdownBtn" class="btn btn-outline-warning btn-sm" type="button" title="Show 05:00 Pre-Service Countdown on Projector">
+                  <i class="bi bi-hourglass-split me-1"></i><span id="liveTimerReadout" class="font-monospace">05:00</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- Left: All Songs / Service Setlist Selector -->
+            <div class="col-xl-3 col-lg-4">
+              <div class="wls-card h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Songs (<span id="liveSongPoolCount">0</span>)</h3>
+                  <div class="btn-group btn-group-sm" id="liveSourceTabs">
+                    <button type="button" class="btn btn-outline-secondary active" data-source="all">All Songs</button>
+                    <button type="button" class="btn btn-outline-secondary" data-source="setlist">Setlist</button>
+                  </div>
+                </div>
+                <input id="liveSongSearch" type="search" class="form-control form-control-sm mb-2" placeholder="Search Tamil / Tanglish songs...">
+                <div class="row g-1 mb-2">
+                  <div class="col-6">
+                    <select id="liveLangMode" class="form-select form-select-sm" aria-label="Projection Language">
+                      <option value="both">Tamil + Tanglish</option>
+                      <option value="tamil">Tamil Only</option>
+                      <option value="tanglish">Tanglish Only</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <select id="liveLayoutMode" class="form-select form-select-sm" aria-label="Slide Layout">
+                      <option value="song">Song Default</option>
+                      <option value="cue">Church Cue 4+2</option>
+                      <option value="pair2x2">Strict 2+2</option>
+                      <option value="split">Classic Split</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="liveSongsList" class="wls-live-songs-scroll flex-grow-1"></div>
+              </div>
+            </div>
+
+            <!-- Center: Selected Song Lyrics Slides Grid -->
+            <div class="col-xl-5 col-lg-8">
+              <div class="wls-card h-100 d-flex flex-column">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div class="min-w-0">
+                    <h3 id="liveSelectedSongTitle" class="h6 fw-semibold mb-0 text-truncate">Select a song</h3>
+                    <small class="text-secondary">Click any slide below to send immediately to Projector</small>
+                  </div>
+                  <button id="liveSendSelectedSongBtn" class="btn btn-warning btn-sm text-dark fw-semibold flex-shrink-0" type="button">
+                    <i class="bi bi-broadcast me-1"></i>Send Slide 1 Live
+                  </button>
+                </div>
+                <div id="liveSlidesGrid" class="wls-live-slides-grid flex-grow-1"></div>
+              </div>
+            </div>
+
+            <!-- Right: Mirrored Projector & Stage Previews -->
+            <div class="col-xl-4">
+              <div class="wls-card mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="small fw-bold text-uppercase text-warning" style="letter-spacing:0.08em;">
+                    <i class="bi bi-display me-1"></i>Projector Output (16:9)
+                  </span>
+                  <span class="small text-secondary font-monospace">Live Mirror</span>
+                </div>
+                <div id="liveProjectorPreviewStage" class="wls-slide-stage-box wls-aspect-16-9">
+                  <div id="liveProjectorPreviewContent" class="wls-slide-content"></div>
+                </div>
+              </div>
+
+              <div class="wls-card">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="small fw-bold text-uppercase text-info" style="letter-spacing:0.08em;">
+                    <i class="bi bi-person-video3 me-1"></i>Stage Monitor Confidence
+                  </span>
+                  <span class="small text-secondary">For Musicians &amp; Leaders</span>
+                </div>
+                <div class="p-2 rounded bg-black border border-secondary-subtle mb-2">
+                  <div class="small text-warning fw-bold text-uppercase mb-1" style="font-size:0.68rem;letter-spacing:0.08em;">Current Lyrics</div>
+                  <div id="liveStageMirrorCurrent" class="small text-light" style="white-space:pre-line;min-height:46px;">Select a slide to go live</div>
+                </div>
+                <div class="p-2 rounded bg-black border border-secondary-subtle mb-2" style="border-left:3px solid #facc15 !important;">
+                  <div class="small text-info fw-bold text-uppercase mb-1" style="font-size:0.68rem;letter-spacing:0.08em;">Next Slide Preview</div>
+                  <div id="liveStageMirrorNext" class="small text-warning" style="white-space:pre-line;min-height:40px;">—</div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between small pt-1">
+                  <span class="text-secondary">Upcoming Song:</span>
+                  <span id="liveStageMirrorUpcoming" class="fw-semibold text-light text-truncate ms-2">End of Setlist</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 10. DUAL SCREEN & STAGE SYNC VIEW ==================== -->
+        <section id="view-dual-screen" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Dual Screen &amp; Stage Monitor Sync</h2>
+              <p class="text-secondary small mb-0">Launch separate browser windows for the Congregation Projector and Worship Stage Confidence Monitor.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="dualOpenProjectorBtn" class="btn btn-warning btn-sm text-dark fw-semibold" type="button">
+                <i class="bi bi-display me-1"></i>Open Projector Window
+              </button>
+              <button id="dualOpenStageBtn" class="btn btn-outline-warning btn-sm fw-semibold" type="button">
+                <i class="bi bi-person-video3 me-1"></i>Open Stage Monitor Window
+              </button>
+              <button id="dualOpenBothBtn" class="btn btn-primary btn-sm" type="button">
+                <i class="bi bi-columns-gap me-1"></i>Open Both Windows
+              </button>
+              <button id="dualResyncBtn" class="btn btn-outline-light btn-sm" type="button">
+                <i class="bi bi-arrow-repeat me-1"></i>Force Sync
+              </button>
+            </div>
+          </div>
+
+          <div id="dualConnAlert" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 py-2 px-3 small">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-broadcast-pin"></i>
+              <span id="dualConnAlertText">Checking connected display windows...</span>
+            </div>
+            <div class="d-flex gap-2">
+              <span id="dualProjConnBadge" class="badge text-bg-secondary">Projector Window: Not Connected</span>
+              <span id="dualStageConnBadge" class="badge text-bg-secondary">Stage Monitor Window: Not Connected</span>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <!-- Projector Display Window Card -->
+            <div class="col-lg-6">
+              <div class="wls-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <div>
+                    <h3 class="h6 fw-bold mb-0"><i class="bi bi-projector-fill text-warning me-2"></i>1. Audience Projector Display</h3>
+                    <small class="text-secondary">Dedicated clean 16:9 screen (<code>projector.html</code>)</small>
+                  </div>
+                  <div class="btn-group btn-group-sm">
+                    <button id="dualBlankBtn" class="btn btn-outline-danger" type="button">Blank</button>
+                    <button id="dualClearBtn" class="btn btn-outline-info" type="button">Clear</button>
+                    <button id="dualRestoreBtn" class="btn btn-success" type="button">Restore</button>
+                  </div>
+                </div>
+                <div id="dualProjectorPreviewStage" class="wls-slide-stage-box wls-aspect-16-9 mb-2">
+                  <div id="dualProjectorPreviewContent" class="wls-slide-content"></div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between small text-secondary">
+                  <span>Drag opened window to church projector screen &amp; press <kbd>F</kbd> for fullscreen.</span>
+                  <a href="projector.html" target="_blank" rel="noopener" class="text-warning text-decoration-none">Open Tab <i class="bi bi-box-arrow-up-right"></i></a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage Confidence Monitor Window Card -->
+            <div class="col-lg-6">
+              <div class="wls-card h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <div>
+                    <h3 class="h6 fw-bold mb-0"><i class="bi bi-person-video3 text-info me-2"></i>2. Stage Confidence Monitor</h3>
+                    <small class="text-secondary">Musicians &amp; Worship Leaders (<code>stage.html</code> — zero operator controls)</small>
+                  </div>
+                  <a href="stage.html" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm">Open Tab <i class="bi bi-box-arrow-up-right"></i></a>
+                </div>
+                <div class="p-3 rounded bg-black border border-warning-subtle flex-grow-1 d-flex flex-column justify-content-between">
+                  <div class="d-flex align-items-center justify-content-between border-bottom border-secondary-subtle pb-2 mb-2">
+                    <span id="dualStageSongTitle" class="fw-bold text-light text-truncate">No Song Selected</span>
+                    <span id="dualStageSlideCounter" class="badge text-bg-warning text-dark font-monospace">SLIDE 0 / 0</span>
+                  </div>
+                  <div class="text-center my-2">
+                    <div class="small text-secondary text-uppercase mb-1" style="font-size:0.68rem;">Current Slide</div>
+                    <div id="dualStageCurrentText" class="fw-bold text-light" style="white-space:pre-line;">Waiting for operator slide...</div>
+                  </div>
+                  <div class="p-2 rounded border border-secondary-subtle mt-2" style="background:#0c0f15;border-left:4px solid #facc15 !important;">
+                    <div class="small text-info text-uppercase fw-bold" style="font-size:0.68rem;">Next Slide Preview</div>
+                    <div id="dualStageNextText" class="small text-warning mt-1" style="white-space:pre-line;">End of current song / deck</div>
+                  </div>
+                  <div class="d-flex align-items-center justify-content-between small text-secondary pt-2 mt-2 border-top border-secondary-subtle">
+                    <span>Upcoming Song:</span>
+                    <span id="dualStageUpcomingText" class="text-light fw-semibold">End of Service Setlist</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GitHub Pages Scope & Honest Architecture Notice -->
+          <div class="wls-card border border-warning-subtle">
+            <h3 class="h6 fw-bold text-warning mb-2"><i class="bi bi-info-circle-fill me-2"></i>Synchronization Architecture &amp; GitHub Pages Compatibility</h3>
+            <p class="small text-light mb-2">
+              This presentation suite runs 100% statically (compatible with <strong>GitHub Pages</strong>, no backend server required) and synchronizes the <strong>Operator</strong>, <strong>Projector Display</strong>, and <strong>Stage Monitor</strong> windows in real time within the <strong>same browser on the same computer</strong> using the <code>BroadcastChannel</code> API with automatic <code>localStorage</code> fallback and refresh recovery.
+            </p>
+            <p class="small text-secondary mb-0">
+              <strong>Important Limitation:</strong> GitHub Pages hosts static files only. If you need separate physical devices (e.g., an iPad on stage and a FOH laptop on separate browsers/networks) to synchronize over the internet, a dedicated real-time backend service (such as WebSockets) is required.
+            </p>
+          </div>
+        </section>
+
+        <!-- ==================== 11. FIVE-MINUTE COUNTDOWN TIMER VIEW ==================== -->
+        <section id="view-countdown" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Five-Minute Pre-Service Countdown</h2>
+              <p class="text-secondary small mb-0">Default 05:00 worship countdown synchronized in real time across Operator, Projector &amp; Stage Monitor.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="cdShowProjectorBtn" class="btn btn-outline-warning btn-sm fw-semibold" type="button">
+                <i class="bi bi-display me-1"></i>Show Countdown on Projector
+              </button>
+              <button id="cdExitProjectorBtn" class="btn btn-outline-success btn-sm" type="button">
+                <i class="bi bi-arrow-return-left me-1"></i>Return to Lyrics
+              </button>
+              <button id="cdOpenProjectorBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                Open Projector Window
+              </button>
+            </div>
+          </div>
+
+          <div id="cdCompleteAlertBanner" class="alert alert-warning d-none d-flex align-items-center justify-content-between mb-3">
+            <div class="fw-bold"><i class="bi bi-bell-fill me-2"></i>Countdown Complete (00:00) — Visual Alert Active!</div>
+            <button class="btn btn-dark btn-sm" type="button" onclick="document.getElementById('cdResetBtn').click()">Reset to 05:00</button>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-5">
+              <div class="wls-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <span class="small fw-semibold text-secondary text-uppercase">Timer Control Deck</span>
+                  <span id="cdStatusBadge" class="badge text-bg-secondary">READY</span>
+                </div>
+
+                <div class="text-center py-3 px-2 rounded bg-black border border-warning-subtle mb-3">
+                  <div id="cdBigReadout" class="font-monospace fw-bold text-warning" style="font-size: 4rem; line-height: 1.05;">05:00</div>
+                  <div class="small text-secondary mt-1">Synchronized millisecond-accurate countdown</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <button id="cdStartBtn" class="btn btn-warning text-dark fw-bold flex-fill" type="button">
+                    <i class="bi bi-play-fill me-1"></i>Start
+                  </button>
+                  <button id="cdPauseBtn" class="btn btn-outline-warning fw-bold flex-fill d-none" type="button">
+                    <i class="bi bi-pause-fill me-1"></i>Pause
+                  </button>
+                  <button id="cdResumeBtn" class="btn btn-success fw-bold flex-fill d-none" type="button">
+                    <i class="bi bi-play-fill me-1"></i>Resume
+                  </button>
+                  <button id="cdResetBtn" class="btn btn-outline-light" type="button">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                  </button>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small text-secondary mb-1">Quick Duration Presets</label>
+                  <div class="d-flex flex-wrap gap-1">
+                    <button class="btn btn-outline-secondary btn-sm cd-preset-btn" data-seconds="300" type="button">05:00 (Default)</button>
+                    <button class="btn btn-outline-secondary btn-sm cd-preset-btn" data-seconds="180" type="button">03:00</button>
+                    <button class="btn btn-outline-secondary btn-sm cd-preset-btn" data-seconds="600" type="button">10:00</button>
+                    <button class="btn btn-outline-secondary btn-sm cd-preset-btn" data-seconds="900" type="button">15:00</button>
+                    <button class="btn btn-outline-secondary btn-sm cd-preset-btn" data-seconds="60" type="button">01:00</button>
+                  </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                  <div class="col-4">
+                    <label for="cdMinInput" class="form-label small text-secondary mb-1">Minutes</label>
+                    <input id="cdMinInput" type="number" class="form-control form-control-sm" min="0" max="180" value="5">
+                  </div>
+                  <div class="col-4">
+                    <label for="cdSecInput" class="form-label small text-secondary mb-1">Seconds</label>
+                    <input id="cdSecInput" type="number" class="form-control form-control-sm" min="0" max="59" value="0">
+                  </div>
+                  <div class="col-4 d-flex align-items-end">
+                    <button id="cdApplyDurationBtn" class="btn btn-primary btn-sm w-100" type="button">Set Time</button>
+                  </div>
+                </div>
+
+                <div class="mb-2">
+                  <label for="cdTitleInput" class="form-label small text-secondary mb-1">Projector Heading</label>
+                  <input id="cdTitleInput" type="text" class="form-control form-control-sm" value="Worship Service Begins In">
+                </div>
+                <div class="mb-3">
+                  <label for="cdCompletionMsgInput" class="form-label small text-secondary mb-1">Zero-Time Completion Message</label>
+                  <input id="cdCompletionMsgInput" type="text" class="form-control form-control-sm" value="Service Is Beginning • Praise the Lord!">
+                </div>
+
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="cdVisualAlertCheck" checked>
+                  <label class="form-check-label small" for="cdVisualAlertCheck">Visual gold pulse alert on Projector when countdown reaches 00:00</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="wls-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-aspect-ratio me-2 text-warning"></i>Live Projector Countdown Preview (16:9)</h3>
+                  <span class="small text-secondary">Exact audience output</span>
+                </div>
+                <div id="cdPreviewStage" class="wls-slide-stage-box wls-aspect-16-9">
+                  <div id="cdPreviewContent" class="wls-slide-content"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 12. CHURCH ANNOUNCEMENTS VIEW ==================== -->
+        <section id="view-announcements" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Church Announcements Manager</h2>
+              <p class="text-secondary small mb-0">Create, save (IndexedDB), preview 16:9 announcement slides, and project live during service.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="annPrevBtn" class="btn btn-outline-light btn-sm" type="button"><i class="bi bi-arrow-left me-1"></i>Prev Announcement</button>
+              <button id="annNextBtn" class="btn btn-outline-light btn-sm" type="button">Next Announcement<i class="bi bi-arrow-right ms-1"></i></button>
+              <button id="annSendLiveBtn" class="btn btn-warning btn-sm text-dark fw-semibold" type="button"><i class="bi bi-broadcast me-1"></i>Display on Projector</button>
+              <button id="annRestoreLyricsBtn" class="btn btn-outline-success btn-sm" type="button"><i class="bi bi-play-circle me-1"></i>Restore Lyrics</button>
+              <button id="annOpenProjectorBtn" class="btn btn-outline-secondary btn-sm" type="button">Open Projector</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- Left: Form -->
+            <div class="col-xl-4 col-lg-5">
+              <form id="annForm" class="wls-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-megaphone me-2 text-warning"></i>Create / Edit Announcement</h3>
+                  <button id="annNewBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-plus-lg me-1"></i>New</button>
+                </div>
+
+                <div class="mb-2">
+                  <label for="annCategoryInput" class="form-label small text-secondary mb-1">Category</label>
+                  <select id="annCategoryInput" class="form-select form-select-sm">
+                    <option value="Church Event">Church Event</option>
+                    <option value="Service Timing">Service Timing</option>
+                    <option value="Offering Information">Offering Information</option>
+                    <option value="Special Meeting">Special Meeting</option>
+                    <option value="Notice">Notice</option>
+                  </select>
+                </div>
+
+                <div class="mb-2">
+                  <label for="annTitleInput" class="form-label small text-secondary mb-1">Announcement Title (Tamil / English) *</label>
+                  <input id="annTitleInput" type="text" class="form-control form-control-sm" placeholder="e.g. Sunday Evening Youth Fellowship" required>
+                </div>
+
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label for="annDateInput" class="form-label small text-secondary mb-1">Date</label>
+                    <input id="annDateInput" type="text" class="form-control form-control-sm" placeholder="e.g. Dec 7 / Every Sunday">
+                  </div>
+                  <div class="col-6">
+                    <label for="annTimeInput" class="form-label small text-secondary mb-1">Time / Venue</label>
+                    <input id="annTimeInput" type="text" class="form-control form-control-sm" placeholder="e.g. 6:30 PM • Hall A">
+                  </div>
+                </div>
+
+                <div class="mb-2">
+                  <label for="annDescInput" class="form-label small text-secondary mb-1">Description / Details</label>
+                  <textarea id="annDescInput" class="form-control form-control-sm wls-tamil-textarea" rows="4" placeholder="Enter details in Tamil or English..."></textarea>
+                </div>
+
+                <div class="row g-2 mb-3">
+                  <div class="col-8">
+                    <label for="annImageInput" class="form-label small text-secondary mb-1">Optional Image</label>
+                    <input id="annImageInput" type="file" accept="image/*" class="form-control form-control-sm">
+                  </div>
+                  <div class="col-4">
+                    <label for="annBgColorInput" class="form-label small text-secondary mb-1">Backdrop</label>
+                    <input id="annBgColorInput" type="color" class="form-control form-control-color form-control-sm w-100" value="#111520">
+                  </div>
+                </div>
+
+                <div id="annImagePreviewBox" class="d-none d-flex align-items-center justify-content-between p-2 rounded bg-black border border-secondary-subtle mb-3">
+                  <img id="annImagePreviewThumb" src="" alt="Preview" style="height:44px;width:72px;object-fit:cover;border-radius:6px;">
+                  <button id="annRemoveImageBtn" class="btn btn-outline-danger btn-sm" type="button">Remove Image</button>
+                </div>
+
+                <button id="annSaveBtn" class="btn btn-primary btn-sm w-100 fw-semibold" type="submit">
+                  <i class="bi bi-save2-fill me-1"></i>Save Announcement
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: 16:9 Preview + Saved IndexedDB Library -->
+            <div class="col-xl-8 col-lg-7">
+              <div class="wls-card mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">16:9 Announcement Slide Preview</h3>
+                  <span class="small text-secondary">Charcoal &amp; Gold Projection Layout</span>
+                </div>
+                <div id="annPreviewStage" class="wls-slide-stage-box wls-aspect-16-9">
+                  <div id="annPreviewContent" class="wls-slide-content"></div>
+                </div>
+              </div>
+
+              <div class="wls-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div>
+                    <h3 class="h6 fw-semibold mb-0">Saved Announcements (<span id="annCountLabel">0 saved</span>)</h3>
+                    <small class="text-secondary">Persisted locally in IndexedDB</small>
+                  </div>
+                  <select id="annCategoryFilter" class="form-select form-select-sm" style="width:auto;">
+                    <option value="All">All Categories</option>
+                    <option value="Church Event">Church Event</option>
+                    <option value="Service Timing">Service Timing</option>
+                    <option value="Offering Information">Offering Information</option>
+                    <option value="Special Meeting">Special Meeting</option>
+                    <option value="Notice">Notice</option>
+                  </select>
+                </div>
+                <div id="annListContainer" class="d-flex flex-column gap-2" style="max-height: 290px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 13. BIBLE VERSE GENERATOR VIEW ==================== -->
+        <section id="view-bible" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Bilingual Bible Verse Generator</h2>
+              <p class="text-secondary small mb-0">Enter verified Tamil and English Scripture text manually, customize 16:9 typography, save to library &amp; send live.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="bibleSendLiveBtn" class="btn btn-warning btn-sm text-dark fw-semibold" type="button">
+                <i class="bi bi-broadcast me-1"></i>Send Verse to Projector
+              </button>
+              <button id="bibleRestoreLyricsBtn" class="btn btn-outline-success btn-sm" type="button">
+                <i class="bi bi-play-circle me-1"></i>Restore Lyrics
+              </button>
+              <button id="bibleOpenProjectorBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                Open Projector
+              </button>
+            </div>
+          </div>
+
+          <div class="alert alert-secondary py-2 px-3 small mb-3 border-secondary-subtle">
+            <i class="bi bi-shield-check text-warning me-2"></i>
+            <strong>Verified Scripture Policy:</strong> Enter only supplied or verified Bible references and Tamil / English translations. This studio never invents or auto-generates Bible text.
+          </div>
+
+          <div class="row g-3">
+            <!-- Left: Editor & Customization -->
+            <div class="col-xl-5">
+              <form id="bibleForm" class="wls-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <h3 class="h6 fw-semibold mb-0"><i class="bi bi-book-half me-2 text-warning"></i>Bible Slide Editor</h3>
+                  <button id="bibleNewBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-plus-lg me-1"></i>New Verse</button>
+                </div>
+
+                <div class="row g-2 mb-2">
+                  <div class="col-7">
+                    <label for="bibleReferenceInput" class="form-label small text-secondary mb-1">Bible Reference *</label>
+                    <input id="bibleReferenceInput" type="text" class="form-control form-control-sm" placeholder="e.g. Psalm 23:1 / சங்கீதம் 23:1" required>
+                  </div>
+                  <div class="col-5">
+                    <label for="bibleDisplayMode" class="form-label small text-secondary mb-1">Track Layout</label>
+                    <select id="bibleDisplayMode" class="form-select form-select-sm">
+                      <option value="bilingual">Tamil + English</option>
+                      <option value="tamil">Tamil Only</option>
+                      <option value="english">English Only</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="mb-2">
+                  <label for="bibleTamilInput" class="form-label small text-secondary mb-1">Tamil Verse Text</label>
+                  <textarea id="bibleTamilInput" class="form-control form-control-sm wls-tamil-textarea" rows="3" placeholder="Enter verified Tamil Bible verse text..."></textarea>
+                </div>
+
+                <div class="mb-3">
+                  <label for="bibleEnglishInput" class="form-label small text-secondary mb-1">English Verse Text</label>
+                  <textarea id="bibleEnglishInput" class="form-control form-control-sm" rows="3" placeholder="Enter verified English Bible verse text..."></textarea>
+                </div>
+
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label for="bibleTamilFont" class="form-label small text-secondary mb-1">Tamil Font</label>
+                    <select id="bibleTamilFont" class="form-select form-select-sm">
+                      <option value="'Noto Sans Tamil', 'Latha', sans-serif">Noto Sans Tamil</option>
+                      <option value="'Latha', 'Tamil Sangam MN', sans-serif">Latha Bold</option>
+                      <option value="'Tamil Sangam MN', 'Noto Sans Tamil', sans-serif">Tamil Sangam MN</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label for="bibleEnglishFont" class="form-label small text-secondary mb-1">English Font</label>
+                    <select id="bibleEnglishFont" class="form-select form-select-sm">
+                      <option value="'Noto Serif', 'Georgia', serif">Noto Serif</option>
+                      <option value="'Amasis MT Pro', 'Georgia', serif">Amasis MT Pro</option>
+                      <option value="'Inter', system-ui, sans-serif">Inter Clean Sans</option>
+                    </select>
+                  </div>
+
+                  <div class="col-6">
+                    <label for="bibleTamilSize" class="form-label small text-secondary mb-1">Tamil Size (<span id="bibleTamilSizeVal">38</span>px)</label>
+                    <input id="bibleTamilSize" type="range" class="form-range" min="24" max="60" step="2" value="38">
+                  </div>
+                  <div class="col-6">
+                    <label for="bibleEnglishSize" class="form-label small text-secondary mb-1">English Size (<span id="bibleEnglishSizeVal">32</span>px)</label>
+                    <input id="bibleEnglishSize" type="range" class="form-range" min="22" max="56" step="2" value="32">
+                  </div>
+
+                  <div class="col-6">
+                    <label for="bibleBgSelect" class="form-label small text-secondary mb-1">Slide Background</label>
+                    <select id="bibleBgSelect" class="form-select form-select-sm">
+                      <option value="#0b0e14">Dark Charcoal</option>
+                      <option value="#000000">Pure Black (#000000)</option>
+                      <option value="#0b1526">Midnight Sanctuary Blue</option>
+                      <option value="#1c0d14">Royal Crimson Dark</option>
+                      <option value="assets/images/bg-warm-sanctuary.svg">Warm Sanctuary</option>
+                      <option value="assets/images/bg-midnight-aurora.svg">Midnight Aurora</option>
+                      <option value="custom-color">Custom Solid Color</option>
+                      <option value="custom-image">Upload Background Image</option>
+                    </select>
+                  </div>
+
+                  <div class="col-3">
+                    <label for="bibleAccentColorInput" class="form-label small text-secondary mb-1">Ref Gold</label>
+                    <input id="bibleAccentColorInput" type="color" class="form-control form-control-color form-control-sm w-100" value="#FACC15">
+                  </div>
+
+                  <div class="col-3">
+                    <label class="form-label small text-secondary mb-1 d-block">Align</label>
+                    <div class="btn-group btn-group-sm w-100" id="bibleAlignGroup">
+                      <button type="button" class="btn btn-outline-secondary" data-align="left"><i class="bi bi-text-left"></i></button>
+                      <button type="button" class="btn btn-outline-secondary active" data-align="center"><i class="bi bi-text-center"></i></button>
+                      <button type="button" class="btn btn-outline-secondary" data-align="right"><i class="bi bi-text-right"></i></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="bibleCustomBgColorWrap" class="mb-2 d-none">
+                  <label for="bibleBgColorInput" class="form-label small text-secondary mb-1">Custom Color</label>
+                  <input id="bibleBgColorInput" type="color" class="form-control form-control-color form-control-sm" value="#090b10">
+                </div>
+
+                <div id="bibleCustomBgImageWrap" class="mb-2 d-none">
+                  <label for="bibleBgImageInput" class="form-label small text-secondary mb-1">Upload Background Image</label>
+                  <input id="bibleBgImageInput" type="file" accept="image/*" class="form-control form-control-sm">
+                </div>
+
+                <button id="bibleSaveBtn" class="btn btn-primary btn-sm w-100 fw-semibold mt-2" type="submit">
+                  <i class="bi bi-bookmark-plus-fill me-1"></i>Save Verse to Library
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: 16:9 Live Preview & Saved Library -->
+            <div class="col-xl-7">
+              <div class="wls-card mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">16:9 Scripture Slide Preview</h3>
+                  <span class="small text-secondary">Live WYSIWYG Preview</span>
+                </div>
+                <div id="biblePreviewStage" class="wls-slide-stage-box wls-aspect-16-9">
+                  <div id="biblePreviewContent" class="wls-slide-content"></div>
+                </div>
+              </div>
+
+              <div class="wls-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <div>
+                    <h3 class="h6 fw-semibold mb-0">Saved Bible Verses (<span id="bibleLibraryCount">0 saved</span>)</h3>
+                    <small class="text-secondary">Click any verse to edit or project immediately</small>
+                  </div>
+                  <input id="bibleSearchInput" type="search" class="form-control form-control-sm" placeholder="Search verses..." style="width: 190px;">
+                </div>
+                <div id="bibleLibraryContainer" class="d-flex flex-column gap-2" style="max-height: 270px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN PRESENTATION OVERLAY ==================== -->
+  <div id="fullscreenOverlay" class="wls-fullscreen-overlay d-none" tabindex="-1" role="dialog" aria-label="Fullscreen Presentation">
+    <div id="fullscreenStage" class="wls-fullscreen-stage">
+      <div id="fullscreenSlideContent" class="wls-slide-content"></div>
+      <div id="fsLowerThirdBanner" class="wls-lower-third fs-banner d-none"></div>
+    </div>
+
+    <!-- Auto-Hiding Fullscreen Controls -->
+    <div id="fullscreenControls" class="wls-fs-controls">
+      <div class="d-flex align-items-center gap-2">
+        <button id="fsPrevBtn" class="btn btn-dark btn-sm rounded-pill px-3" type="button"><i class="bi bi-arrow-left"></i> Prev</button>
+        <span id="fsCounter" class="font-monospace small px-2 text-light">Slide 1 / 1</span>
+        <button id="fsNextBtn" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold" type="button">Next <i class="bi bi-arrow-right"></i></button>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <button id="fsBlackoutBtn" class="btn btn-outline-warning btn-sm rounded-pill px-2" type="button"><i class="bi bi-moon-fill me-1"></i>Black (B)</button>
+        <button id="fsClearBtn" class="btn btn-outline-info btn-sm rounded-pill px-2" type="button"><i class="bi bi-eraser-fill me-1"></i>Clear (C)</button>
+        <button id="fsLogoBtn" class="btn btn-outline-light btn-sm rounded-pill px-2" type="button"><i class="bi bi-shield-fill me-1"></i>Logo (L)</button>
+        <button id="fsExitBtn" class="btn btn-outline-danger btn-sm rounded-pill px-2" type="button"><i class="bi bi-fullscreen-exit me-1"></i>Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== POWERPOINT SLIDESHOW FULLSCREEN OVERLAY ==================== -->
+  <div id="pptxFullscreenOverlay" class="wls-fullscreen-overlay d-none" tabindex="-1" role="dialog" aria-label="PowerPoint Slideshow">
+    <div id="pptxFullscreenStage" class="wls-fullscreen-stage">
+      <div id="pptxFsSlideContent" class="wls-pptx-stage-content"></div>
+    </div>
+
+    <div id="pptxFsControls" class="wls-fs-controls">
+      <div class="d-flex align-items-center gap-2">
+        <button id="pptxFsPrevBtn" class="btn btn-dark btn-sm rounded-pill px-3" type="button"><i class="bi bi-arrow-left"></i> Prev</button>
+        <span id="pptxFsCounter" class="font-monospace small px-2 text-light">Slide 1 / 1</span>
+        <button id="pptxFsNextBtn" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold" type="button">Next <i class="bi bi-arrow-right"></i></button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button id="pptxFsBlackoutBtn" class="btn btn-outline-warning btn-sm rounded-pill px-3" type="button"><i class="bi bi-moon-fill me-1"></i>Black (B)</button>
+        <button id="pptxFsExitBtn" class="btn btn-outline-danger btn-sm rounded-pill px-3" type="button"><i class="bi bi-fullscreen-exit me-1"></i>Exit (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERATOR SLIDESHOW FULLSCREEN OVERLAY ==================== -->
+  <div id="genFullscreenOverlay" class="wls-fullscreen-overlay d-none" tabindex="-1" role="dialog" aria-label="Tamil + Tanglish Presentation">
+    <div id="genFullscreenStage" class="wls-fullscreen-stage">
+      <div id="genFsSlideContent" class="wls-gen-stage-content"></div>
+    </div>
+    <div id="genFsControls" class="wls-fs-controls">
+      <div class="d-flex align-items-center gap-2">
+        <button id="genFsPrevBtn" class="btn btn-dark btn-sm rounded-pill px-3" type="button"><i class="bi bi-arrow-left"></i> Prev</button>
+        <span id="genFsCounter" class="font-monospace small px-2 text-light">Slide 1 / 1</span>
+        <button id="genFsNextBtn" class="btn btn-light btn-sm rounded-pill px-3 fw-semibold" type="button">Next <i class="bi bi-arrow-right"></i></button>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button id="genFsBlackoutBtn" class="btn btn-outline-warning btn-sm rounded-pill px-3" type="button"><i class="bi bi-moon-fill me-1"></i>Black (B)</button>
+        <button id="genFsExitBtn" class="btn btn-outline-danger btn-sm rounded-pill px-3" type="button"><i class="bi bi-fullscreen-exit me-1"></i>Exit (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS & TOASTS ==================== -->
+  <!-- Confirmation Modal -->
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content wls-modal">
+        <div class="modal-header border-secondary-subtle">
+          <h5 class="modal-title fw-semibold" id="confirmModalTitle">Confirm Action</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-secondary" id="confirmModalBody" style="white-space: pre-line;">Are you sure?</div>
+        <div class="modal-footer border-secondary-subtle">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm" id="confirmModalActionBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompt Modal (New/Rename Project) -->
+  <div class="modal fade" id="promptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content wls-modal">
+        <form id="promptModalForm">
+          <div class="modal-header border-secondary-subtle">
+            <h5 class="modal-title fw-semibold" id="promptModalTitle">Project Name</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <label for="promptModalInput" class="form-label small text-secondary" id="promptModalLabel">Enter name</label>
+            <input type="text" class="form-control" id="promptModalInput" required>
+          </div>
+          <div class="modal-footer border-secondary-subtle">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="promptModalSubmitBtn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Song to Setlist Modal -->
+  <div class="modal fade" id="addSongToProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content wls-modal">
+        <div class="modal-header border-secondary-subtle">
+          <h5 class="modal-title fw-semibold">Add Songs to Presentation Setlist</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input id="modalSongSearch" type="search" class="form-control form-control-sm mb-3" placeholder="Search song title...">
+          <div id="modalSongsList" class="d-flex flex-column gap-2" style="max-height: 360px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Paste Full Song Modal (Lyrics Editor) -->
+  <div class="modal fade" id="bulkPasteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content wls-modal">
+        <form id="bulkPasteForm">
+          <div class="modal-header border-secondary-subtle">
+            <h5 class="modal-title fw-semibold"><i class="bi bi-clipboard-plus me-2 text-primary"></i>Paste Full Song Lyrics</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-secondary mb-2">
+              Paste full lyrics separated by blank lines or section headers (<code>Chorus:</code>, <code>Verse 1:</code>). Stanzas will be created automatically.
+            </p>
+            <textarea id="bulkPasteTextarea" class="form-control wls-tamil-textarea mb-3" rows="9" placeholder="Chorus:&#10;உன்னதமானவரின்...&#10;&#10;Verse 1:&#10;..." required></textarea>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <select id="bulkPasteTrack" class="form-select form-select-sm">
+                  <option value="tamil">Input is Tamil Lyrics</option>
+                  <option value="tanglish">Input is Tanglish Lyrics</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <select id="bulkPasteMode" class="form-select form-select-sm">
+                  <option value="replace">Replace Current Stanzas</option>
+                  <option value="append">Append to Existing Stanzas</option>
+                </select>
+              </div>
+              <div class="col-md-4 d-flex align-items-center">
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="bulkPasteAutoTanglish" checked>
+                  <label class="form-check-label small" for="bulkPasteAutoTanglish">Auto-generate Tanglish</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-secondary-subtle">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">Import Into Editor</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+  <!-- External Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" crossorigin="anonymous"></script>
+
+  <!-- Modular Application Scripts -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/live-sync.js"></script>
+  <script defer src="js/songs.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/presentation.js"></script>
+  <script defer src="js/live-control.js"></script>
+  <script defer src="js/countdown.js"></script>
+  <script defer src="js/announcements.js"></script>
+  <script defer src="js/bible-generator.js"></script>
+  <script defer src="js/pptx-renderer.js"></script>
+  <script defer src="js/pptx-library.js"></script>
+  <script defer src="js/tamil-transliterator.js"></script>
+  <script defer src="js/lyrics-formatter.js"></script>
+  <script defer src="js/pptx-style-cloner.js"></script>
+  <script defer src="js/song-generator.js"></script>
+  <script defer src="js/dashboard.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

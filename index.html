@@ -1714,11 +1714,17 @@
               </div>
 
               <div class="d-flex flex-wrap align-items-center gap-2">
+                <button id="livePrevSongBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Previous Song">
+                  <i class="bi bi-skip-backward-fill me-1"></i>Prev Song
+                </button>
                 <button id="livePrevSlideBtn" class="btn btn-outline-light btn-sm" type="button" title="Previous Slide (Left Arrow)">
                   <i class="bi bi-arrow-left me-1"></i>Prev Slide
                 </button>
                 <button id="liveNextSlideBtn" class="btn btn-warning btn-sm text-dark fw-bold" type="button" title="Next Slide (Right Arrow / Space)">
                   Next Slide<i class="bi bi-arrow-right ms-1"></i>
+                </button>
+                <button id="liveNextSongBtn" class="btn btn-outline-secondary btn-sm" type="button" title="Next Song">
+                  Next Song<i class="bi bi-skip-forward-fill ms-1"></i>
                 </button>
                 <span class="text-secondary d-none d-md-inline">|</span>
                 <button id="liveBlankBtn" class="btn btn-outline-danger btn-sm" type="button" title="Blank Projector Screen (B)">
@@ -1768,6 +1774,10 @@
                       <option value="split">Classic Split</option>
                     </select>
                   </div>
+                </div>
+                <div class="form-check form-switch mb-2">
+                  <input class="form-check-input" type="checkbox" id="liveAutoSwitchCheck" checked>
+                  <label class="form-check-label small text-secondary" for="liveAutoSwitchCheck">Go Live immediately when clicking a song</label>
                 </div>
                 <div id="liveSongsList" class="wls-live-songs-scroll flex-grow-1"></div>
               </div>
@@ -1858,6 +1868,32 @@
             <div class="d-flex gap-2">
               <span id="dualProjConnBadge" class="badge text-bg-secondary">Projector Window: Not Connected</span>
               <span id="dualStageConnBadge" class="badge text-bg-secondary">Stage Monitor Window: Not Connected</span>
+            </div>
+          </div>
+
+          <!-- Quick Song & Slide Switcher inside Dual Screen / Stage Manager -->
+          <div class="wls-card mb-3 py-2 px-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 240px;">
+                <label for="dualSongSelect" class="small fw-semibold text-warning text-nowrap mb-0">
+                  <i class="bi bi-music-note-beamed me-1"></i>Live Song:
+                </label>
+                <select id="dualSongSelect" class="form-select form-select-sm" aria-label="Select Live Song for Projector and Stage"></select>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <button id="dualPrevSongBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                  <i class="bi bi-skip-backward-fill me-1"></i>Prev Song
+                </button>
+                <button id="dualPrevSlideBtn" class="btn btn-outline-light btn-sm" type="button">
+                  <i class="bi bi-arrow-left me-1"></i>Prev Slide
+                </button>
+                <button id="dualNextSlideBtn" class="btn btn-warning btn-sm text-dark fw-bold" type="button">
+                  Next Slide<i class="bi bi-arrow-right ms-1"></i>
+                </button>
+                <button id="dualNextSongBtn" class="btn btn-outline-secondary btn-sm" type="button">
+                  Next Song<i class="bi bi-skip-forward-fill ms-1"></i>
+                </button>
+              </div>
             </div>
           </div>
 

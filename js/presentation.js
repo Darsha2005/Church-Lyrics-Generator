@@ -735,7 +735,8 @@
       const nextSlideLbl = document.getElementById('studioNextSlideLabel');
       const nextSongLbl = document.getElementById('studioNextSongLabel');
       if (nextSlideLbl) {
-        nextSlideLbl.textContent = nextSlide ? `${nextSlide.sectionLabel} — ${nextSlide.text.split('\n')[0]}` : 'End of Presentation';
+        const nextLine = nextSlide ? String(nextSlide.text || nextSlide.titleText || '').split('\n')[0] : '';
+        nextSlideLbl.textContent = nextSlide ? `${nextSlide.sectionLabel || 'Slide'} — ${nextLine}` : 'End of Presentation';
       }
       if (nextSongLbl) {
         const nextSongSlide = this.slides.slice(this.currentIndex + 1).find((s) => slide && s.songId !== slide.songId);

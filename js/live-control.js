@@ -13,6 +13,7 @@
     searchQuery: '',
     langMode: 'both', // 'tamil' | 'tanglish' | 'both'
     layoutMode: 'song', // 'song' | 'cue' | 'pair2x2' | 'split'
+    autoLiveOnSongClick: true,
     selectedSongId: null,
     selectedSongSlides: [],
     liveSongId: null,
@@ -87,6 +88,12 @@
         }
       });
 
+      document.getElementById('liveAutoSwitchCheck')?.addEventListener('change', (e) => {
+        this.autoLiveOnSongClick = e.target.checked;
+      });
+
+      document.getElementById('livePrevSongBtn')?.addEventListener('click', () => this.prevSong());
+      document.getElementById('liveNextSongBtn')?.addEventListener('click', () => this.nextSong());
       document.getElementById('livePrevSlideBtn')?.addEventListener('click', () => this.prevSlide());
       document.getElementById('liveNextSlideBtn')?.addEventListener('click', () => this.nextSlide());
       document.getElementById('liveBlankBtn')?.addEventListener('click', () => this.setScreenMode('blank'));
@@ -117,6 +124,13 @@
       document.getElementById('dualBlankBtn')?.addEventListener('click', () => this.setScreenMode('blank'));
       document.getElementById('dualClearBtn')?.addEventListener('click', () => this.setScreenMode('clear'));
       document.getElementById('dualRestoreBtn')?.addEventListener('click', () => this.restoreScreen());
+      document.getElementById('dualSongSelect')?.addEventListener('change', (e) => {
+        if (e.target.value) this.goLiveAt(e.target.value, 0);
+      });
+      document.getElementById('dualPrevSongBtn')?.addEventListener('click', () => this.prevSong());
+      document.getElementById('dualNextSongBtn')?.addEventListener('click', () => this.nextSong());
+      document.getElementById('dualPrevSlideBtn')?.addEventListener('click', () => this.prevSlide());
+      document.getElementById('dualNextSlideBtn')?.addEventListener('click', () => this.nextSlide());
 
       document.addEventListener('keydown', (e) => this.handleKeydown(e));
     },
@@ -125,7 +139,9 @@
       const tag = (e.target && e.target.tagName) || '';
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable) return;
 
-      const isActive = document.getElementById('view-live-control')?.classList.contains('active');
+      const isActive =
+        document.getElementById('view-live-control')?.classList.contains('active') ||
+        document.getElementById('view-dual-screen')?.classList.contains('active');
       if (!isActive) return;
 
       switch (e.key) {
@@ -284,12 +300,7 @@
       if (this.liveSlideIndex < this.liveDeckSlides.length - 1) {
         this.goLiveAt(this.liveSongId, this.liveSlideIndex + 1);
       } else {
-        // Jump to next song in list if available
-        const songs = this.getFilteredSongs();
-        const curPos = songs.findIndex((s) => s.id === this.liveSongId);
-        if (curPos !== -1 && songs[curPos + 1]) {
-          this.goLiveAt(songs[curPos + 1].id, 0);
-        }
+        this.nextSong();
       }
     },
 
@@ -302,7 +313,36 @@
       }
       if (this.liveSlideIndex > 0) {
         this.goLiveAt(this.liveSongId, this.liveSlideIndex - 1);
+      } else {
+        const songs = this.getFilteredSongs();
+        const curId = this.liveSongId || this.selectedSongId;
+        const curPos = songs.findIndex((s) => s.id === curId);
+        if (curPos > 0) {
+          const prevSong = songs[curPos - 1];
+          const prevSlides = this.buildSlidesForSong(prevSong.id);
+          if (prevSlides.length) {
+            this.goLiveAt(prevSong.id, prevSlides.length - 1);
+          }
+        }
       }
+    },
+
+    nextSong() {
+      const songs = this.getFilteredSongs();
+      if (!songs.length) return;
+      const curId = this.liveSongId || this.selectedSongId;
+      const curPos = songs.findIndex((s) => s.id === curId);
+      const nextPos = curPos !== -1 && curPos < songs.length - 1 ? curPos + 1 : 0;
+      this.goLiveAt(songs[nextPos].id, 0);
+    },
+
+    prevSong() {
+      const songs = this.getFilteredSongs();
+      if (!songs.length) return;
+      const curId = this.liveSongId || this.selectedSongId;
+      const curPos = songs.findIndex((s) => s.id === curId);
+      const prevPos = curPos > 0 ? curPos - 1 : songs.length - 1;
+      this.goLiveAt(songs[prevPos].id, 0);
     },
 
     setScreenMode(mode) {
@@ -354,7 +394,12 @@
             <div class="wls-live-song-row ${isSelected ? 'selected' : ''} ${isLive ? 'is-live' : ''}" data-song-id="${WLS.escapeHtml(song.id)}" role="button" tabindex="0">
               <div class="d-flex align-items-center justify-content-between gap-2">
                 <div class="fw-semibold text-light text-truncate small">${WLS.escapeHtml(song.title)}</div>
-                ${isLive ? '<span class="badge text-bg-warning text-dark flex-shrink-0" style="font-size:0.65rem;">LIVE</span>' : ''}
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  ${isLive ? '<span class="badge text-bg-warning text-dark" style="font-size:0.65rem;">LIVE</span>' : ''}
+                  <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2 live-song-play-btn" data-song-id="${WLS.escapeHtml(song.id)}" title="Switch Live Stage & Projector to this song" style="font-size:0.7rem;">
+                    <i class="bi bi-play-fill"></i>
+                  </button>
+                </div>
               </div>
               <div class="d-flex align-items-center justify-content-between mt-1" style="font-size:0.72rem;">
                 <span class="text-secondary text-truncate">${WLS.escapeHtml(song.category || 'Worship')}</span>
@@ -365,14 +410,36 @@
         })
         .join('');
 
+      this.populateDualSongSelect(songs);
+
       container.querySelectorAll('.wls-live-song-row').forEach((row) => {
-        row.addEventListener('click', () => {
-          this.selectSong(row.dataset.songId, false);
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.live-song-play-btn')) return;
+          this.selectSong(row.dataset.songId, this.autoLiveOnSongClick);
         });
         row.addEventListener('dblclick', () => {
           this.selectSong(row.dataset.songId, true);
         });
       });
+
+      container.querySelectorAll('.live-song-play-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.goLiveAt(btn.dataset.songId, 0);
+        });
+      });
+    },
+
+    populateDualSongSelect(songsList) {
+      const sel = document.getElementById('dualSongSelect');
+      if (!sel) return;
+      const songs = songsList || this.getFilteredSongs();
+      const activeId = this.liveSongId || this.selectedSongId || '';
+      sel.innerHTML = songs.length
+        ? songs
+            .map((s) => `<option value="${WLS.escapeHtml(s.id)}" ${s.id === activeId ? 'selected' : ''}>${WLS.escapeHtml(s.title)}</option>`)
+            .join('')
+        : '<option value="">No songs available</option>';
     },
 
     renderSlidesGrid() {

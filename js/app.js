@@ -538,6 +538,7 @@
         WLS.SongGenerator.rescaleAll();
       }
       if ((viewName === 'live-control' || viewName === 'dual-screen') && WLS.LiveControl) {
+        WLS.LiveControl.render();
         WLS.LiveControl.rescaleAll();
       }
       if (viewName === 'countdown' && WLS.Countdown) {

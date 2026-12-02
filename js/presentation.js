@@ -482,22 +482,26 @@
 
     openPopoutStage() {
       if (WLS.LiveSync) {
-        this.broadcastToPopout();
+        this.broadcastToPopout(true);
         const win = WLS.LiveSync.openProjectorWindow();
         if (win) {
           this.popoutWindow = win;
-          WLS.toast('Projector Display opened! Drag window to external screen & press F for fullscreen.', 'success');
+          WLS.toast('Audience Projector opened in a separate tab! Press F inside it for fullscreen.', 'success');
         }
         return;
       }
     },
 
-    broadcastToPopout() {
+    broadcastToPopout(forceSync = false) {
       const settings = WLS.Storage.getSettings();
       const slide = this.slides[this.currentIndex] || null;
       const nextSlide = this.slides[this.currentIndex + 1] || null;
+      const isStudioOrFs =
+        forceSync ||
+        this.isFullscreen ||
+        document.getElementById('view-presentation')?.classList.contains('active');
 
-      if (WLS.LiveSync && document.getElementById('view-presentation')?.classList.contains('active')) {
+      if (WLS.LiveSync && isStudioOrFs) {
         const nextSongSlide = this.slides.slice(this.currentIndex + 1).find((s) => slide && s.songId !== slide.songId);
         WLS.LiveSync.publishState({
           contentKind: 'lyrics',
@@ -515,7 +519,8 @@
           showLowerThird: this.showLowerThird,
           lowerThirdText: this.lowerThirdText,
           churchName: settings.churchName || 'Grace Sanctuary',
-          churchLogo: settings.logo || 'assets/icons/logo.svg'
+          churchLogo: settings.logo || 'assets/icons/logo.svg',
+          countdown: Object.assign({}, WLS.LiveSync.state.countdown, { showOnProjector: false })
         });
       }
 

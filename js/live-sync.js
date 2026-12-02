@@ -13,6 +13,7 @@
   const LEGACY_CHANNEL_NAME = 'wls_stage_sync';
   const STATE_KEY = 'wls_live_state_v1';
   const HEARTBEAT_KEY = 'wls_live_heartbeat_v1';
+  const COMMAND_KEY = 'wls_live_cmd_v1';
   const HEARTBEAT_TTL_MS = 6500;
 
   function createDefaultCountdown() {
@@ -77,10 +78,13 @@
     state: createDefaultLiveState(),
     listeners: new Set(),
     connectionListeners: new Set(),
+    commandListeners: new Set(),
     projectorWindow: null,
     stageWindow: null,
     heartbeats: { projector: 0, stage: 0, operator: 0 },
     heartbeatTimer: null,
+    storagePollTimer: null,
+    lastHandledCmdTs: 0,
     monitorTimer: null,
     initialized: false,
 
@@ -112,6 +116,12 @@
             if (hb) {
               this.mergeHeartbeats(hb);
               this.emitConnectionStatus();
+            }
+          } else if (e.key === COMMAND_KEY && e.newValue && this.role === 'operator') {
+            const cmd = safeParse(e.newValue);
+            if (cmd && cmd.ts > this.lastHandledCmdTs) {
+              this.lastHandledCmdTs = cmd.ts;
+              this.emitCommand(cmd);
             }
           }
         });
@@ -224,6 +234,14 @@
             });
           }
           break;
+        case 'COMMAND':
+          if (this.role === 'operator' && msg.cmd) {
+            if (!msg.cmd.ts || msg.cmd.ts > this.lastHandledCmdTs) {
+              this.lastHandledCmdTs = msg.cmd.ts || Date.now();
+              this.emitCommand(msg.cmd);
+            }
+          }
+          break;
         case 'GOODBYE':
           if (msg.role && this.role === 'operator') {
             this.heartbeats[msg.role] = 0;
@@ -258,9 +276,42 @@
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = setInterval(sendHello, 2000);
 
+      // Fast localStorage sync fallback so display tabs never miss updates if backgrounded
+      clearInterval(this.storagePollTimer);
+      this.storagePollTimer = setInterval(() => {
+        const incoming = safeParse(localStorage.getItem(STATE_KEY));
+        if (incoming && Number(incoming.updatedAt || 0) > Number(this.state?.updatedAt || 0)) {
+          this.state = this.normalizeState(incoming);
+          this.emitState();
+        }
+      }, 400);
+
       global.addEventListener('beforeunload', () => {
         this.postEnvelope({ type: 'GOODBYE', role, from: this.windowId, ts: Date.now() });
       });
+    },
+
+    onCommand(fn) {
+      this.commandListeners.add(fn);
+      return () => this.commandListeners.delete(fn);
+    },
+
+    emitCommand(cmd) {
+      this.commandListeners.forEach((fn) => {
+        try {
+          fn(cmd);
+        } catch (err) {
+          console.error('LiveSync command error:', err);
+        }
+      });
+    },
+
+    sendCommand(action, data = {}) {
+      const cmd = Object.assign({ action, ts: Date.now(), from: this.windowId }, data);
+      try {
+        localStorage.setItem(COMMAND_KEY, JSON.stringify(cmd));
+      } catch (_) {}
+      this.postEnvelope({ type: 'COMMAND', from: this.windowId, cmd });
     },
 
     requestSync() {
@@ -390,11 +441,8 @@
         this.publishState({});
         return this.projectorWindow;
       }
-      const win = global.open(
-        './projector.html',
-        'WLS_Projector_Display',
-        'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'
-      );
+      // Open Audience Projector Display in its own dedicated browser TAB (no popup window features)
+      const win = global.open('./projector.html', 'WLS_Projector_Tab');
       if (!win) {
         if (WLS.toast) {
           WLS.toast('Pop-up blocked! Allow pop-ups or open projector.html manually in a new tab.', 'warning');
@@ -416,11 +464,8 @@
         this.publishState({});
         return this.stageWindow;
       }
-      const win = global.open(
-        './stage.html',
-        'WLS_Stage_Monitor',
-        'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no'
-      );
+      // Open Stage Confidence Monitor in its own dedicated browser TAB
+      const win = global.open('./stage.html', 'WLS_Stage_Tab');
       if (!win) {
         if (WLS.toast) {
           WLS.toast('Pop-up blocked! Allow pop-ups or open stage.html manually in a new tab.', 'warning');

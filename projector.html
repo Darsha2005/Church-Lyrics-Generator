@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projector Display — Worship Lyrics Studio</title>
+  <title>Audience Projector Display — Worship Lyrics Studio</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,36 +77,76 @@
       opacity: 0.9;
     }
 
-    .wls-projector-fs-hint {
+    /* Hidden at rest for pure audience view; appears on hover or focus inside bar */
+    .wls-projector-hoverbar {
       position: fixed;
       top: 12px;
-      right: 14px;
-      z-index: 40;
-      background: rgba(15, 18, 26, 0.78);
-      color: #e2e8f0;
-      border: 1px solid rgba(250, 204, 21, 0.35);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 18, 26, 0.9);
+      border: 1px solid rgba(250, 204, 21, 0.38);
       border-radius: 999px;
       padding: 6px 14px;
+      color: #f8fafc;
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
       font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
       opacity: 0;
       transition: opacity 0.25s ease;
     }
 
-    body:hover .wls-projector-fs-hint {
-      opacity: 0.92;
+    body:hover .wls-projector-hoverbar,
+    .wls-projector-hoverbar:focus-within {
+      opacity: 0.96;
     }
 
-    body.is-fs .wls-projector-fs-hint {
+    body.is-fs .wls-projector-hoverbar {
       display: none;
+    }
+
+    .wls-proj-ctrl-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .wls-proj-ctrl-btn:hover {
+      background: rgba(250, 204, 21, 0.2);
+      border-color: #facc15;
+      color: #facc15;
+    }
+
+    .wls-proj-song-select {
+      background: #090b10;
+      color: #f8fafc;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      max-width: 240px;
+      outline: none;
     }
   </style>
 </head>
 <body>
-  <button id="projectorFsBtn" class="wls-projector-fs-hint" type="button" title="Toggle Fullscreen (F)">
-    Click or press F for Fullscreen
-  </button>
+  <div id="projectorHoverBar" class="wls-projector-hoverbar" aria-label="Audience Display Quick Controls">
+    <button id="projPrevSongBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Song">&#9664;&#9664; Song</button>
+    <select id="projSongSelect" class="wls-proj-song-select" aria-label="Change Song on Audience Projector"></select>
+    <button id="projNextSongBtn" class="wls-proj-ctrl-btn" type="button" title="Next Song">Song &#9654;&#9654;</button>
+    <button id="projPrevSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Slide (Left Arrow)">&#9664; Prev</button>
+    <button id="projNextSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Next Slide (Right Arrow)">Next &#9654;</button>
+    <button id="projectorFsBtn" class="wls-proj-ctrl-btn" type="button" title="Toggle Fullscreen (F)">Fullscreen (F)</button>
+  </div>
 
   <main class="wls-projector-frame" id="projectorFrame" aria-label="Projector Audience Display">
     <div id="projectorStageContent" class="wls-slide-content"></div>
@@ -122,8 +162,54 @@
       const stageEl = document.getElementById('projectorStageContent');
       const lowerThirdEl = document.getElementById('projectorLowerThird');
       const fsBtn = document.getElementById('projectorFsBtn');
+      const songSel = document.getElementById('projSongSelect');
       let latestState = null;
       let countdownTick = null;
+
+      // Ensure local song library is accessible locally even if opened standalone
+      if (global.WLS && global.WLS.Storage && !global.WLS.Storage.state) {
+        global.WLS.Storage.init();
+      }
+
+      function populateSongDropdown(currentTitle) {
+        if (!songSel || !global.WLS || !global.WLS.Storage) return;
+        const songs = global.WLS.Storage.getSongs();
+        songSel.innerHTML = songs
+          .map(function (s) {
+            const selected = currentTitle && s.title === currentTitle ? ' selected' : '';
+            return '<option value="' + s.id.replace(/"/g, '&quot;') + '"' + selected + '>' + s.title.replace(/</g, '&lt;') + '</option>';
+          })
+          .join('');
+      }
+
+      function projectSongLocallyFallback(songId, slideIndex) {
+        if (!global.WLS || !global.WLS.Storage) return;
+        const song = global.WLS.Storage.getSongById(songId);
+        if (!song) return;
+        const settings = global.WLS.Storage.getSettings();
+        const slides = global.WLS.Formatter.buildSongSlides(song, settings, 'both');
+        if (!slides.length) return;
+        const idx = Math.max(0, Math.min(slideIndex || 0, slides.length - 1));
+        const songs = global.WLS.Storage.getSongs();
+        const sPos = songs.findIndex(function (x) { return x.id === songId; });
+        const upcoming = sPos !== -1 && songs[sPos + 1] ? songs[sPos + 1].title : '';
+
+        global.WLS.LiveSync.publishState({
+          contentKind: 'lyrics',
+          screenMode: 'live',
+          currentSlide: slides[idx],
+          nextSlide: slides[idx + 1] || null,
+          slideNumber: idx + 1,
+          totalSlides: slides.length,
+          songTitle: song.title,
+          sectionLabel: slides[idx].sectionLabel || 'Slide',
+          upcomingSongTitle: upcoming,
+          deckModeLabel: 'Tamil + Tanglish',
+          churchName: settings.churchName || 'Grace Sanctuary',
+          churchLogo: settings.logo || 'assets/icons/logo.svg',
+          countdown: Object.assign({}, (global.WLS.LiveSync.state && global.WLS.LiveSync.state.countdown) || {}, { showOnProjector: false })
+        });
+      }
 
       function renderWaitingScreen(state) {
         const churchName = (state && state.churchName) || 'Worship Lyrics Studio';
@@ -132,12 +218,13 @@
           '<div class="wls-projector-waiting">' +
           '  <img src="' + logoSrc + '" alt="Church Logo">' +
           '  <div style="font-size:clamp(22px,2.8vw,42px);font-weight:800;color:#ffffff;">' + churchName.replace(/</g, '&lt;') + '</div>' +
-          '  <div style="font-size:15px;color:#facc15;letter-spacing:0.12em;text-transform:uppercase;">Projector Display Connected • Waiting for Operator Slide</div>' +
+          '  <div style="font-size:15px;color:#facc15;letter-spacing:0.12em;text-transform:uppercase;">Audience Projector Tab Connected • Select a Song or Slide</div>' +
           '</div>';
       }
 
       function renderState(state) {
         latestState = state;
+        populateSongDropdown(state && state.songTitle);
         if (!state) {
           renderWaitingScreen(null);
           return;
@@ -200,11 +287,61 @@
         }
       }
 
+      songSel?.addEventListener('change', function (e) {
+        const id = e.target.value;
+        if (!id) return;
+        global.WLS.LiveSync.sendCommand('selectSong', { songId: id, slideIndex: 0 });
+        projectSongLocallyFallback(id, 0);
+      });
+
+      document.getElementById('projPrevSongBtn')?.addEventListener('click', function () {
+        const songs = global.WLS.Storage.getSongs();
+        if (!songs.length) return;
+        const curIdx = songs.findIndex(function (s) { return s.id === songSel.value; });
+        const prevIdx = curIdx > 0 ? curIdx - 1 : songs.length - 1;
+        global.WLS.LiveSync.sendCommand('prevSong');
+        projectSongLocallyFallback(songs[prevIdx].id, 0);
+      });
+
+      document.getElementById('projNextSongBtn')?.addEventListener('click', function () {
+        const songs = global.WLS.Storage.getSongs();
+        if (!songs.length) return;
+        const curIdx = songs.findIndex(function (s) { return s.id === songSel.value; });
+        const nextIdx = curIdx !== -1 && curIdx < songs.length - 1 ? curIdx + 1 : 0;
+        global.WLS.LiveSync.sendCommand('nextSong');
+        projectSongLocallyFallback(songs[nextIdx].id, 0);
+      });
+
+      document.getElementById('projPrevSlideBtn')?.addEventListener('click', function () {
+        global.WLS.LiveSync.sendCommand('prevSlide');
+        const curNum = Number((latestState && latestState.slideNumber) || 1);
+        if (songSel && songSel.value && curNum > 1) {
+          projectSongLocallyFallback(songSel.value, curNum - 2);
+        }
+      });
+
+      document.getElementById('projNextSlideBtn')?.addEventListener('click', function () {
+        global.WLS.LiveSync.sendCommand('nextSlide');
+        const curNum = Number((latestState && latestState.slideNumber) || 1);
+        const total = Number((latestState && latestState.totalSlides) || 1);
+        if (songSel && songSel.value && curNum < total) {
+          projectSongLocallyFallback(songSel.value, curNum);
+        }
+      });
+
       fsBtn.addEventListener('click', toggleFullscreen);
       document.addEventListener('keydown', function (e) {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'SELECT') return;
         if (e.key === 'f' || e.key === 'F') {
           e.preventDefault();
           toggleFullscreen();
+        } else if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          document.getElementById('projNextSlideBtn')?.click();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          document.getElementById('projPrevSlideBtn')?.click();
         }
       });
       document.addEventListener('fullscreenchange', function () {

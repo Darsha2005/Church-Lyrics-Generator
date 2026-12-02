@@ -33,9 +33,42 @@
       if (WLS.LiveSync) {
         WLS.LiveSync.subscribe((state) => this.handleLiveStateUpdate(state));
         WLS.LiveSync.subscribeConnection((status) => this.updateConnectionUI(status));
+        if (WLS.LiveSync.onCommand) {
+          WLS.LiveSync.onCommand((cmd) => this.handleRemoteCommand(cmd));
+        }
       }
 
       this.render();
+    },
+
+    handleRemoteCommand(cmd) {
+      if (!cmd || !cmd.action) return;
+      switch (cmd.action) {
+        case 'nextSlide':
+          this.nextSlide();
+          break;
+        case 'prevSlide':
+          this.prevSlide();
+          break;
+        case 'nextSong':
+          this.nextSong();
+          break;
+        case 'prevSong':
+          this.prevSong();
+          break;
+        case 'selectSong':
+          if (cmd.songId) this.goLiveAt(cmd.songId, Number(cmd.slideIndex || 0));
+          break;
+        case 'blank':
+          this.setScreenMode('blank');
+          break;
+        case 'clear':
+          this.setScreenMode('clear');
+          break;
+        case 'restore':
+          this.restoreScreen();
+          break;
+      }
     },
 
     setupStageObserver() {

@@ -1,0 +1,17 @@
+{
+  "name": "Worship Lyrics Studio",
+  "short_name": "Worship Studio",
+  "description": "Tamil, Tanglish & English Church Worship Presentation, Service Planner, Chords & Live Display Suite",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "./assets/icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

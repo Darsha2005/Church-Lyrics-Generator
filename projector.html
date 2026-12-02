@@ -149,10 +149,12 @@
   </div>
 
   <main class="wls-projector-frame" id="projectorFrame" aria-label="Projector Audience Display">
-    <div id="projectorStageContent" class="wls-slide-content"></div>
+    <div id="projectorMotionBgLayer" style="position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;"></div>
+    <div id="projectorStageContent" class="wls-slide-content" style="z-index:2;"></div>
     <div id="projectorLowerThird" class="d-none" style="display: none;"></div>
   </main>
 
+  <script src="js/app-db.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/live-sync.js"></script>
   <script>
@@ -160,11 +162,89 @@
       'use strict';
 
       const stageEl = document.getElementById('projectorStageContent');
+      const motionBgEl = document.getElementById('projectorMotionBgLayer');
       const lowerThirdEl = document.getElementById('projectorLowerThird');
       const fsBtn = document.getElementById('projectorFsBtn');
       const songSel = document.getElementById('projSongSelect');
       let latestState = null;
       let countdownTick = null;
+      let activeBgKey = '';
+      let cachedBgUrls = new Map();
+
+      async function syncPersistentMotionBackground(bgSpec, screenMode) {
+        if (!motionBgEl) return;
+        if (!bgSpec || screenMode === 'blank' || screenMode === 'blackout') {
+          if (activeBgKey !== '') {
+            motionBgEl.innerHTML = '';
+            activeBgKey = '';
+          }
+          return;
+        }
+
+        let resolvedUrl = bgSpec.dataUrl || bgSpec.src || '';
+        if (!resolvedUrl && bgSpec.id && global.WLS && global.WLS.AppDB) {
+          if (cachedBgUrls.has(bgSpec.id)) {
+            resolvedUrl = cachedBgUrls.get(bgSpec.id);
+          } else {
+            try {
+              const rec = await global.WLS.AppDB.get('backgrounds', bgSpec.id);
+              if (rec) {
+                resolvedUrl = rec.isBuiltIn ? rec.src : global.WLS.AppDB.getBlobObjectUrl(rec);
+                if (resolvedUrl) cachedBgUrls.set(bgSpec.id, resolvedUrl);
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (!resolvedUrl) {
+          motionBgEl.innerHTML = '';
+          activeBgKey = '';
+          return;
+        }
+
+        const sig = `${bgSpec.id || resolvedUrl}|${bgSpec.mediaType}`;
+        const filterCss = `brightness(${bgSpec.brightness ?? 100}%) contrast(${bgSpec.contrast ?? 100}%) blur(${bgSpec.blur ?? 0}px)`;
+        const opacityVal = Math.max(0.1, Math.min(1, Number(bgSpec.opacity ?? 100) / 100));
+        const fit = bgSpec.scaling === 'contain' ? 'contain' : 'cover';
+
+        if (activeBgKey !== sig) {
+          activeBgKey = sig;
+          motionBgEl.innerHTML = '';
+          const mediaNode = document.createElement(bgSpec.mediaType === 'video' ? 'video' : 'img');
+          mediaNode.src = resolvedUrl;
+          if (bgSpec.mediaType === 'video') {
+            mediaNode.autoplay = true;
+            mediaNode.loop = true;
+            mediaNode.muted = true;
+            mediaNode.playsInline = true;
+          } else {
+            mediaNode.alt = '';
+          }
+          mediaNode.style.cssText = 'width:100%;height:100%;display:block;object-fit:' + fit + ';filter:' + filterCss + ';opacity:' + opacityVal + ';';
+          motionBgEl.appendChild(mediaNode);
+
+          const scrimNode = document.createElement('div');
+          scrimNode.id = 'projMotionDarkScrim';
+          scrimNode.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,' + ((bgSpec.darkOverlay ?? 35) / 100) + ');';
+          motionBgEl.appendChild(scrimNode);
+
+          const gradNode = document.createElement('div');
+          gradNode.id = 'projMotionGrad';
+          gradNode.className = 'wls-motion-bg-gradient grad-' + (bgSpec.gradientOverlay || 'none');
+          motionBgEl.appendChild(gradNode);
+        } else {
+          const mediaNode = motionBgEl.firstElementChild;
+          if (mediaNode) {
+            mediaNode.style.filter = filterCss;
+            mediaNode.style.opacity = String(opacityVal);
+            mediaNode.style.objectFit = fit;
+          }
+          const scrimNode = document.getElementById('projMotionDarkScrim');
+          if (scrimNode) scrimNode.style.background = `rgba(0,0,0,${(bgSpec.darkOverlay ?? 35) / 100})`;
+          const gradNode = document.getElementById('projMotionGrad');
+          if (gradNode) gradNode.className = `wls-motion-bg-gradient grad-${bgSpec.gradientOverlay || 'none'}`;
+        }
+      }
 
       // Ensure local song library is accessible locally even if opened standalone
       if (global.WLS && global.WLS.Storage && !global.WLS.Storage.state) {
@@ -232,15 +312,25 @@
 
         const cd = state.countdown || {};
         const showCountdown = state.screenMode === 'live' && (cd.showOnProjector || state.contentKind === 'countdown');
+        const activeBg = state.currentBackground || (state.currentSlide && state.currentSlide.motionBg) || null;
+        const motionOpts = activeBg ? Object.assign({}, activeBg, { mediaType: activeBg.mediaType }) : null;
+
+        syncPersistentMotionBackground(activeBg, state.screenMode);
 
         if (state.screenMode === 'blank' || state.screenMode === 'blackout') {
           global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'blackout', {});
         } else if (state.screenMode === 'clear') {
-          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'clear', { bgScrim: state.bgScrim });
+          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'clear', {
+            bgScrim: state.bgScrim,
+            motionBg: motionOpts,
+            externalVideoManaged: Boolean(activeBg)
+          });
         } else if (state.screenMode === 'logo') {
           global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'logo', {
             churchName: state.churchName,
-            churchLogo: state.churchLogo
+            churchLogo: state.churchLogo,
+            motionBg: motionOpts,
+            externalVideoManaged: Boolean(activeBg)
           });
         } else if (showCountdown) {
           global.WLS.Formatter.renderCountdownToContainer(stageEl, cd, {
@@ -252,8 +342,17 @@
             fontZoom: state.fontZoom || 1,
             bgScrim: state.bgScrim !== undefined ? state.bgScrim : 0.35,
             churchName: state.churchName,
-            churchLogo: state.churchLogo
+            churchLogo: state.churchLogo,
+            motionBg: motionOpts,
+            externalVideoManaged: Boolean(activeBg)
           });
+          if (activeBg) {
+            const vEl = stageEl.querySelector('.wls-virtual-slide');
+            if (vEl) {
+              vEl.style.backgroundColor = 'transparent';
+              vEl.style.backgroundImage = 'none';
+            }
+          }
         } else {
           renderWaitingScreen(state);
         }

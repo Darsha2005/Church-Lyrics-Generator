@@ -19,7 +19,12 @@
     countdown: { title: 'Pre-Service Countdown Timer', subtitle: 'Synchronized 05:00 countdown for Congregation & Stage' },
     announcements: { title: 'Church Announcements', subtitle: '16:9 event slides, service timings & notices saved in IndexedDB' },
     bible: { title: 'Bible Verse Generator', subtitle: 'Manual verified bilingual Scripture slides saved in IndexedDB' },
-    projects: { title: 'Projects & Backups', subtitle: 'Manage presentation projects & JSON backups' },
+    'service-planner': { title: 'Smart Service Planner', subtitle: 'Build drag-and-drop service orders, templates & start live services' },
+    chords: { title: 'Worship Team Chord Manager', subtitle: 'Chords above lyrics, chromatic transposition & stage chart modes' },
+    backgrounds: { title: 'Motion Background Studio', subtitle: 'Image & video backgrounds with overlays & per-song assignment' },
+    'obs-overlay': { title: 'OBS Livestream Overlay', subtitle: 'Transparent browser source overlay & lower-third manager' },
+    'mobile-remote': { title: 'Mobile Remote Control', subtitle: 'QR pairing, mobile tap remote & external WebSocket adapter' },
+    projects: { title: 'Projects & Backups', subtitle: 'Manage presentation projects & full JSON/IndexedDB backups' },
     settings: { title: 'Church Settings', subtitle: 'Branding, typography standards & presentation defaults' }
   };
 
@@ -195,14 +200,17 @@
       });
     },
 
-    handleExportBackup() {
-      const json = WLS.Storage.exportFullBackup();
+    async handleExportBackup() {
+      const coreObj = JSON.parse(WLS.Storage.exportFullBackup());
+      if (WLS.AppDB) {
+        coreObj.masterIndexedDB = await WLS.AppDB.exportMasterSnapshot();
+      }
       WLS.downloadFile(
-        json,
+        JSON.stringify(coreObj, null, 2),
         `worship-lyrics-studio-backup-${new Date().toISOString().slice(0, 10)}.json`,
         'application/json'
       );
-      WLS.toast('Full studio backup exported as JSON.', 'success');
+      WLS.toast('Full studio backup (Songs, Services, Chords & Settings) exported.', 'success');
     },
 
     handleImportBackup(event) {
@@ -216,9 +224,15 @@
           const parsed = JSON.parse(reader.result);
           WLS.confirmDialog(
             'Restore JSON Backup',
-            'Importing a full backup will replace your current songs, projects, and church settings. Continue?',
-            () => {
+            'Importing a full backup will replace your current songs, projects, service plans, chords, and church settings. Continue?',
+            async () => {
               WLS.Storage.importFullBackup(parsed);
+              if (parsed.masterIndexedDB && WLS.AppDB) {
+                await WLS.AppDB.importMasterSnapshot(parsed.masterIndexedDB);
+                await WLS.ServicePlanner?.loadFromDB();
+                await WLS.ChordManager?.loadFromDB();
+                await WLS.BackgroundStudio?.loadFromDB();
+              }
               WLS.Editor.currentSongId = WLS.Storage.state.activeSongId;
               WLS.Settings.loadToForm();
               WLS.refreshAll();
@@ -550,6 +564,22 @@
       if (viewName === 'bible' && WLS.BibleGenerator) {
         WLS.BibleGenerator.rescale();
       }
+      if (viewName === 'service-planner' && WLS.ServicePlanner) {
+        WLS.ServicePlanner.render();
+      }
+      if (viewName === 'chords' && WLS.ChordManager) {
+        WLS.ChordManager.render();
+      }
+      if (viewName === 'backgrounds' && WLS.BackgroundStudio) {
+        WLS.BackgroundStudio.render();
+        WLS.Formatter.scaleVirtualSlide(document.getElementById('bgStudioPreviewContent'));
+      }
+      if (viewName === 'obs-overlay' && WLS.ObsOverlay) {
+        WLS.ObsOverlay.render(WLS.LiveSync?.state);
+      }
+      if (viewName === 'mobile-remote' && WLS.MobileRemote) {
+        WLS.MobileRemote.renderQR();
+      }
       if (viewName === 'dashboard') {
         WLS.Dashboard.render();
       }
@@ -590,6 +620,9 @@
     WLS.Editor.render();
     WLS.Presentation.render();
     if (WLS.LiveControl) WLS.LiveControl.render();
+    if (WLS.ChordManager) WLS.ChordManager.render();
+    if (WLS.ServicePlanner) WLS.ServicePlanner.populateAddItemChoices();
+    if (WLS.BackgroundStudio) WLS.BackgroundStudio.render();
     Projects.render();
   };
 
@@ -640,7 +673,17 @@
     if (WLS.Countdown) WLS.Countdown.init();
     if (WLS.Announcements) WLS.Announcements.init();
     if (WLS.BibleGenerator) WLS.BibleGenerator.init();
+    if (WLS.ServicePlanner) WLS.ServicePlanner.init();
+    if (WLS.ChordManager) WLS.ChordManager.init();
+    if (WLS.BackgroundStudio) WLS.BackgroundStudio.init();
+    if (WLS.ObsOverlay) WLS.ObsOverlay.init();
+    if (WLS.MobileRemote) WLS.MobileRemote.init();
     if (WLS.PptxLibrary) WLS.PptxLibrary.init();
+
+    // Register PWA Service Worker with relative path for GitHub Pages subpath safety
+    if ('serviceWorker' in global.navigator && (global.location.protocol === 'https:' || global.location.hostname === 'localhost' || global.location.hostname === '127.0.0.1')) {
+      global.navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
     if (WLS.SongGenerator) WLS.SongGenerator.init();
     WLS.Dashboard.init();
     Projects.init();

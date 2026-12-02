@@ -1024,9 +1024,55 @@
 
       const style = (slide && slide.style) || {};
       const bg = style.bg || { type: 'color', value: '#000000' };
-      virtual.style.justifyContent = style.valign || 'center';
+      const motionBg = options.motionBg || (slide && slide.motionBg) || null;
+      const effAlign = (motionBg && motionBg.alignment) || style.alignment || 'center';
+      const effValign = (motionBg && motionBg.position) || style.valign || 'center';
+      virtual.style.justifyContent = effValign;
 
-      if (bg.type === 'image' && bg.value) {
+      if (motionBg && (motionBg.src || motionBg.dataUrl || motionBg.id)) {
+        if (options.externalVideoManaged && motionBg.mediaType === 'video') {
+          virtual.style.backgroundColor = 'transparent';
+          virtual.style.backgroundImage = 'none';
+          virtual.style.setProperty('--wls-bg-scrim', '0');
+        } else {
+          const mediaSrc = motionBg.dataUrl || motionBg.src || '';
+          const filterCss = `brightness(${motionBg.brightness ?? 100}%) contrast(${motionBg.contrast ?? 100}%) blur(${motionBg.blur ?? 0}px)`;
+          const opacityVal = Math.max(0.1, Math.min(1, Number(motionBg.opacity ?? 100) / 100));
+          const scaleFit = motionBg.scaling === 'contain' ? 'contain' : 'cover';
+
+          if (motionBg.mediaType === 'video' && mediaSrc) {
+            const vid = document.createElement('video');
+            vid.className = 'wls-motion-bg-media';
+            vid.src = mediaSrc;
+            vid.autoplay = true;
+            vid.loop = true;
+            vid.muted = true;
+            vid.playsInline = true;
+            vid.style.filter = filterCss;
+            vid.style.opacity = String(opacityVal);
+            vid.style.objectFit = scaleFit;
+            virtual.appendChild(vid);
+          } else if (mediaSrc) {
+            const imgLayer = document.createElement('img');
+            imgLayer.className = 'wls-motion-bg-media';
+            imgLayer.src = mediaSrc;
+            imgLayer.alt = '';
+            imgLayer.style.filter = filterCss;
+            imgLayer.style.opacity = String(opacityVal);
+            imgLayer.style.objectFit = scaleFit;
+            virtual.appendChild(imgLayer);
+          }
+
+          virtual.style.backgroundColor = '#05070e';
+          virtual.style.setProperty('--wls-bg-scrim', String((motionBg.darkOverlay ?? 35) / 100));
+
+          if (motionBg.gradientOverlay && motionBg.gradientOverlay !== 'none') {
+            const gradEl = document.createElement('div');
+            gradEl.className = `wls-motion-bg-gradient grad-${motionBg.gradientOverlay}`;
+            virtual.appendChild(gradEl);
+          }
+        }
+      } else if (bg.type === 'image' && bg.value) {
         virtual.style.backgroundImage = `url("${bg.value}")`;
         virtual.style.backgroundColor = '#05070e';
         virtual.style.setProperty('--wls-bg-scrim', String(customScrim));
@@ -1044,7 +1090,7 @@
 
       const inner = document.createElement('div');
       inner.className = 'wls-slide-inner';
-      inner.style.textAlign = style.alignment || 'center';
+      inner.style.textAlign = effAlign;
       inner.style.color = style.textColor || '#FFFFFF';
 
       if (mode === 'logo') {
@@ -1251,6 +1297,31 @@
           enEl.style.textShadow = shadowCss;
           enEl.textContent = slide.englishText;
           inner.appendChild(enEl);
+        }
+      } else if (slide.type === 'sermon') {
+        inner.style.textAlign = 'left';
+        const tag = document.createElement('div');
+        tag.className = 'wls-ann-slide-cat';
+        tag.style.alignSelf = 'flex-start';
+        tag.style.marginBottom = '18px';
+        tag.textContent = slide.sectionLabel || 'Sermon Point';
+        inner.appendChild(tag);
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'wls-slide-title-heading';
+        titleEl.style.fontSize = `${Math.round(52 * fontZoom)}px`;
+        titleEl.style.marginBottom = '18px';
+        titleEl.textContent = slide.titleText || slide.songTitle || 'Sermon Note';
+        inner.appendChild(titleEl);
+
+        if (slide.text) {
+          const bodyEl = document.createElement('div');
+          bodyEl.className = 'wls-slide-lyrics';
+          bodyEl.style.fontSize = `${Math.round(34 * fontZoom)}px`;
+          bodyEl.style.lineHeight = '1.5';
+          bodyEl.style.textShadow = shadowCss;
+          bodyEl.textContent = slide.text;
+          inner.appendChild(bodyEl);
         }
       } else {
         const lyricsEl = document.createElement('div');

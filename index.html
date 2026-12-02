@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b10">
   <title>Worship Lyrics Studio — Professional Presentation &amp; Lyrics Suite</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+  <link rel="manifest" href="manifest.json">
 
   <!-- Google Fonts: Inter, Noto Sans Tamil, Noto Serif, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -102,6 +104,30 @@
           <i class="bi bi-book-half"></i>
           <span>Bible Verse Generator</span>
           <span id="navBibleCount" class="wls-nav-badge">0</span>
+        </button>
+
+        <div class="wls-nav-section-label mt-3">PLANNING, TEAM &amp; STREAM</div>
+        <button class="wls-nav-item" data-view="service-planner" type="button">
+          <i class="bi bi-calendar2-week-fill"></i>
+          <span>Service Planner</span>
+          <span id="navServiceCount" class="wls-nav-badge">0</span>
+        </button>
+        <button class="wls-nav-item" data-view="chords" type="button">
+          <i class="bi bi-music-note"></i>
+          <span>Chord Manager</span>
+        </button>
+        <button class="wls-nav-item" data-view="backgrounds" type="button">
+          <i class="bi bi-film"></i>
+          <span>Background Studio</span>
+          <span id="navBgCount" class="wls-nav-badge">0</span>
+        </button>
+        <button class="wls-nav-item" data-view="obs-overlay" type="button">
+          <i class="bi bi-camera-video-fill"></i>
+          <span>OBS Stream Overlay</span>
+        </button>
+        <button class="wls-nav-item" data-view="mobile-remote" type="button">
+          <i class="bi bi-phone-fill"></i>
+          <span>Mobile Remote</span>
         </button>
 
         <div class="wls-nav-section-label mt-3">MANAGEMENT</div>
@@ -1704,6 +1730,20 @@
             </div>
           </div>
 
+          <!-- Active Service Session Banner (when launched from Service Planner START SERVICE) -->
+          <div id="liveServiceQueueBanner" class="alert alert-dark border-warning d-none d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 small">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <span class="badge text-bg-warning text-dark">SERVICE ACTIVE</span>
+              <span id="liveServiceBannerTitle" class="fw-bold text-light">Service</span>
+              <span id="liveServiceBannerItem" class="text-secondary text-truncate">Item 1</span>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-outline-warning btn-sm py-0 px-2" type="button" onclick="WLS.LiveControl.stepServiceItem(-1)">Prev Item</button>
+              <button class="btn btn-warning btn-sm text-dark fw-semibold py-0 px-2" type="button" onclick="WLS.LiveControl.stepServiceItem(1)">Next Item</button>
+              <button class="btn btn-outline-secondary btn-sm py-0 px-2" type="button" onclick="WLS.LiveControl.exitServiceSession()">End Service Queue</button>
+            </div>
+          </div>
+
           <!-- Active Live Status & Screen Control Bar -->
           <div class="wls-card mb-3 py-2 px-3">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -2343,6 +2383,571 @@
           </div>
         </section>
 
+        <!-- ==================== 14. SMART SERVICE PLANNER VIEW ==================== -->
+        <section id="view-service-planner" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Smart Service Planner</h2>
+              <p class="text-secondary small mb-0">Build complete Sunday or special service orders with drag-and-drop, templates &amp; 1-click live launch.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="spNewServiceBtn" class="btn btn-outline-light btn-sm" type="button"><i class="bi bi-plus-lg me-1"></i>New Service</button>
+              <button id="spDuplicateServiceBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-copy me-1"></i>Duplicate</button>
+              <button id="spDeleteServiceBtn" class="btn btn-outline-danger btn-sm" type="button"><i class="bi bi-trash me-1"></i>Delete</button>
+              <button id="spSaveServiceBtn" class="btn btn-primary btn-sm" type="button"><i class="bi bi-save2 me-1"></i>Save Service</button>
+              <button id="spStartServiceBtn" class="btn btn-warning btn-sm text-dark fw-bold px-3" type="button">
+                <i class="bi bi-play-circle-fill me-1"></i>START SERVICE
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- Left: Saved Services & Templates -->
+            <div class="col-xl-3 col-lg-4">
+              <div class="wls-card mb-3">
+                <h3 class="h6 fw-semibold mb-2"><i class="bi bi-magic me-2 text-warning"></i>Service Templates</h3>
+                <div class="input-group input-group-sm mb-2">
+                  <select id="spTemplateSelect" class="form-select"></select>
+                  <button id="spApplyTemplateBtn" class="btn btn-warning text-dark fw-semibold" type="button">Use</button>
+                </div>
+                <button id="spSaveAsTemplateBtn" class="btn btn-outline-secondary btn-sm w-100" type="button">
+                  <i class="bi bi-bookmark-plus me-1"></i>Save Current as Template
+                </button>
+              </div>
+
+              <div class="wls-card">
+                <h3 class="h6 fw-semibold mb-2">Saved Service Plans</h3>
+                <div id="spServicesList" class="wls-live-songs-scroll" style="max-height: 360px;"></div>
+              </div>
+            </div>
+
+            <!-- Right: Service Details + Order Builder + Drag & Drop Order -->
+            <div class="col-xl-9 col-lg-8">
+              <div class="wls-card mb-3">
+                <div class="row g-2">
+                  <div class="col-md-5">
+                    <label for="spTitleInput" class="form-label small text-secondary mb-1">Service Title</label>
+                    <input id="spTitleInput" type="text" class="form-control form-control-sm" placeholder="Sunday Morning Worship Service">
+                  </div>
+                  <div class="col-md-2">
+                    <label for="spDateInput" class="form-label small text-secondary mb-1">Date</label>
+                    <input id="spDateInput" type="date" class="form-control form-control-sm">
+                  </div>
+                  <div class="col-md-2">
+                    <label for="spTimeInput" class="form-label small text-secondary mb-1">Start Time</label>
+                    <input id="spTimeInput" type="time" class="form-control form-control-sm" value="09:00">
+                  </div>
+                  <div class="col-md-3">
+                    <label for="spCategorySelect" class="form-label small text-secondary mb-1">Category</label>
+                    <select id="spCategorySelect" class="form-select form-select-sm">
+                      <option value="Sunday Worship">Sunday Worship</option>
+                      <option value="Youth Meeting">Youth Meeting</option>
+                      <option value="Prayer Meeting">Prayer Meeting</option>
+                      <option value="Special Worship">Special Worship</option>
+                      <option value="Christmas Service">Christmas Service</option>
+                      <option value="Easter Service">Easter Service</option>
+                      <option value="Church Anniversary">Church Anniversary</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label for="spDescInput" class="form-label small text-secondary mb-1">Description / Theme Notes</label>
+                    <input id="spDescInput" type="text" class="form-control form-control-sm" placeholder="Service theme, worship leader or special instructions...">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Add Item Builder -->
+              <div class="wls-card mb-3">
+                <h3 class="h6 fw-semibold mb-2"><i class="bi bi-plus-circle-fill me-2 text-warning"></i>Add Service Order Item</h3>
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-3">
+                    <label for="spAddItemType" class="form-label small text-secondary mb-1">Item Type</label>
+                    <select id="spAddItemType" class="form-select form-select-sm">
+                      <option value="song">Worship Song (Tamil / Tanglish)</option>
+                      <option value="bible">Bible Verse</option>
+                      <option value="announcement">Announcement</option>
+                      <option value="countdown">Countdown Timer</option>
+                      <option value="sermon">Sermon Slide</option>
+                      <option value="pptx">PowerPoint Deck</option>
+                      <option value="media">Special Media / BG</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label for="spAddItemRefSelect" class="form-label small text-secondary mb-1">Select from Library</label>
+                    <select id="spAddItemRefSelect" class="form-select form-select-sm"></select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="spCustomItemTitle" class="form-label small text-secondary mb-1">Item Title / Override</label>
+                    <input id="spCustomItemTitle" type="text" class="form-control form-control-sm" placeholder="Optional custom title">
+                  </div>
+                  <div class="col-md-2">
+                    <button id="spAddItemBtn" class="btn btn-warning btn-sm text-dark fw-bold w-100" type="button">
+                      <i class="bi bi-plus-lg me-1"></i>Add
+                    </button>
+                  </div>
+                </div>
+                <div id="spCustomItemFields" class="row g-2 mt-1">
+                  <div class="col-md-9">
+                    <input id="spCustomItemBody" type="text" class="form-control form-control-sm" placeholder="Optional sermon bullet points or item notes...">
+                  </div>
+                  <div class="col-md-3">
+                    <input id="spCustomDurationSec" type="number" class="form-control form-control-sm d-none" value="300" min="10" placeholder="Seconds (e.g. 300)">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drag & Drop Order List -->
+              <div class="wls-card">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Service Order (<span id="spOrderCountLabel">0 items</span>)</h3>
+                  <small class="text-secondary">Drag rows by the grip icon or use arrows to reorder • Saved automatically in IndexedDB</small>
+                </div>
+                <div id="spOrderList" class="d-flex flex-column gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 15. WORSHIP TEAM CHORD MANAGER VIEW ==================== -->
+        <section id="view-chords" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Worship Team Chord Manager</h2>
+              <p class="text-secondary small mb-0">Add chords above Tamil/Tanglish lyrics, transpose keys accurately, and push charts to Stage Monitor without modifying lyrics.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="chordImportSongLyricsBtn" class="btn btn-outline-light btn-sm" type="button"><i class="bi bi-arrow-down-circle me-1"></i>Sync Lyrics Lines</button>
+              <button id="chordAddSectionBtn" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-plus-lg me-1"></i>Add Section</button>
+              <button id="chordSendStageBtn" class="btn btn-outline-warning btn-sm" type="button"><i class="bi bi-person-video3 me-1"></i>Push to Stage Monitor</button>
+              <button id="chordSaveBtn" class="btn btn-primary btn-sm fw-semibold" type="button"><i class="bi bi-save2-fill me-1"></i>Save Chords</button>
+            </div>
+          </div>
+
+          <div class="wls-card mb-3">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-4">
+                <label for="chordSongSelect" class="form-label small text-secondary mb-1">Song</label>
+                <select id="chordSongSelect" class="form-select form-select-sm"></select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small text-secondary mb-1">Current Key &amp; Transpose</label>
+                <div class="input-group input-group-sm">
+                  <button id="chordTransposeDownBtn" class="btn btn-outline-warning" type="button" title="Transpose down 1 semitone">-1</button>
+                  <select id="chordKeySelect" class="form-select"></select>
+                  <button id="chordTransposeUpBtn" class="btn btn-outline-warning" type="button" title="Transpose up 1 semitone">+1</button>
+                </div>
+              </div>
+              <div class="col-md-2">
+                <label for="chordOriginalKeySelect" class="form-label small text-secondary mb-1">Original Key</label>
+                <select id="chordOriginalKeySelect" class="form-select form-select-sm"></select>
+              </div>
+              <div class="col-md-3">
+                <label for="chordStageModeSelect" class="form-label small text-secondary mb-1">Stage Display Option</label>
+                <select id="chordStageModeSelect" class="form-select form-select-sm">
+                  <option value="chords_lyrics">2. Chords + Lyrics</option>
+                  <option value="lyrics">1. Lyrics Only</option>
+                  <option value="chords">3. Chords Only</option>
+                </select>
+              </div>
+
+              <div class="col-md-2">
+                <label for="chordBpmInput" class="form-label small text-secondary mb-1">BPM</label>
+                <input id="chordBpmInput" type="number" class="form-control form-control-sm" placeholder="72">
+              </div>
+              <div class="col-md-2">
+                <label for="chordTimeSigInput" class="form-label small text-secondary mb-1">Time Sig</label>
+                <input id="chordTimeSigInput" type="text" class="form-control form-control-sm" placeholder="4/4">
+              </div>
+              <div class="col-md-2">
+                <label for="chordCapoInput" class="form-label small text-secondary mb-1">Capo</label>
+                <input id="chordCapoInput" type="number" min="0" max="11" class="form-control form-control-sm" value="0">
+              </div>
+              <div class="col-md-3">
+                <label for="chordCategoryInput" class="form-label small text-secondary mb-1">Category</label>
+                <input id="chordCategoryInput" type="text" class="form-control form-control-sm" placeholder="Worship">
+              </div>
+              <div class="col-md-3">
+                <label for="chordArtistInput" class="form-label small text-secondary mb-1">Artist / Composer</label>
+                <input id="chordArtistInput" type="text" class="form-control form-control-sm" placeholder="Optional">
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="wls-card h-100">
+                <h3 class="h6 fw-semibold mb-2">Section Chord Editor <small class="text-secondary fw-normal">(Original lyrics stay locked)</small></h3>
+                <div id="chordSectionsEditor" style="max-height: 460px; overflow-y: auto;"></div>
+                <div class="mt-2">
+                  <label for="chordProgressionsInput" class="form-label small text-secondary mb-1">Chord Sequences (Intro / Interlude / Outro)</label>
+                  <textarea id="chordProgressionsInput" class="form-control form-control-sm font-monospace" rows="2"></textarea>
+                </div>
+                <div class="mt-2">
+                  <label for="chordNotesInput" class="form-label small text-secondary mb-1">Instrumental Notes</label>
+                  <input id="chordNotesInput" type="text" class="form-control form-control-sm" placeholder="e.g. Pads + soft acoustic intro, drums enter verse 2">
+                </div>
+                <div class="mt-2">
+                  <label for="chordEnglishLyricsInput" class="form-label small text-secondary mb-1">English Translation / Notes (Optional)</label>
+                  <textarea id="chordEnglishLyricsInput" class="form-control form-control-sm" rows="2"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-6">
+              <div class="wls-card h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Musician Chord Chart Preview</h3>
+                  <span id="chordPreviewMeta" class="badge text-bg-dark border border-warning-subtle font-monospace">Key: G</span>
+                </div>
+                <pre id="chordPreviewOutput" class="p-3 rounded bg-black border border-secondary-subtle text-warning font-monospace flex-grow-1 mb-0" style="white-space:pre-wrap;font-size:0.95rem;line-height:1.55;max-height:600px;overflow-y:auto;"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 16. MOTION BACKGROUND STUDIO VIEW ==================== -->
+        <section id="view-backgrounds" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Motion Background Studio</h2>
+              <p class="text-secondary small mb-0">Manage JPG, PNG, WEBP, MP4 &amp; WebM backgrounds, adjust overlays &amp; assign to live projection seamlessly.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span id="bgStorageQuotaText" class="badge text-bg-dark border border-secondary-subtle font-monospace">IndexedDB Usage</span>
+              <button id="bgApplyLiveBtn" class="btn btn-warning btn-sm text-dark fw-semibold" type="button"><i class="bi bi-broadcast me-1"></i>Apply Live</button>
+              <button id="bgClearLiveBtn" class="btn btn-outline-secondary btn-sm" type="button">Clear Live Override</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-xl-7">
+              <!-- Upload & Filter Bar -->
+              <div class="wls-card mb-3">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-4">
+                    <label for="bgUploadCategory" class="form-label small text-secondary mb-1">Upload Category</label>
+                    <select id="bgUploadCategory" class="form-select form-select-sm">
+                      <option value="Worship">Worship</option>
+                      <option value="Prayer">Prayer</option>
+                      <option value="Praise">Praise</option>
+                      <option value="Christmas">Christmas</option>
+                      <option value="Easter">Easter</option>
+                      <option value="Holy Communion">Holy Communion</option>
+                      <option value="Sermon">Sermon</option>
+                      <option value="General">General</option>
+                      <option value="Custom">Custom</option>
+                    </select>
+                  </div>
+                  <div class="col-md-5">
+                    <label for="bgUploadInput" class="form-label small text-secondary mb-1">Upload Image / Loop Video (JPG/PNG/WEBP/MP4/WebM)</label>
+                    <input id="bgUploadInput" type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,image/*,video/mp4,video/webm" multiple class="form-control form-control-sm">
+                  </div>
+                  <div class="col-md-3">
+                    <label for="bgCategoryFilter" class="form-label small text-secondary mb-1">Filter Library</label>
+                    <select id="bgCategoryFilter" class="form-select form-select-sm">
+                      <option value="All">All Categories</option>
+                      <option value="Worship">Worship</option>
+                      <option value="Prayer">Prayer</option>
+                      <option value="Praise">Praise</option>
+                      <option value="Christmas">Christmas</option>
+                      <option value="Easter">Easter</option>
+                      <option value="Holy Communion">Holy Communion</option>
+                      <option value="Sermon">Sermon</option>
+                      <option value="General">General</option>
+                      <option value="Custom">Custom</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wls-card">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Background Library</h3>
+                  <div class="d-flex gap-2">
+                    <button id="bgSetDefaultBtn" class="btn btn-outline-warning btn-sm" type="button">Set Default</button>
+                    <button id="bgRenameBtn" class="btn btn-outline-secondary btn-sm" type="button">Rename</button>
+                    <button id="bgDeleteBtn" class="btn btn-outline-danger btn-sm" type="button">Delete</button>
+                  </div>
+                </div>
+                <div id="bgStudioGrid" class="wls-bg-library-grid"></div>
+              </div>
+            </div>
+
+            <div class="col-xl-5">
+              <div class="wls-card mb-3">
+                <h3 class="h6 fw-semibold mb-2">Live 16:9 Visual Preview</h3>
+                <div id="bgStudioPreviewStage" class="wls-slide-stage-box wls-aspect-16-9 mb-2">
+                  <div id="bgStudioPreviewContent" class="wls-slide-content"></div>
+                </div>
+                <div class="input-group input-group-sm">
+                  <select id="bgAssignSongSelect" class="form-select"></select>
+                  <button id="bgAssignSongBtn" class="btn btn-outline-warning" type="button">Assign to Song</button>
+                </div>
+              </div>
+
+              <div class="wls-card">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Visual Styling &amp; Overlay</h3>
+                  <button id="bgSaveCustomizationBtn" class="btn btn-primary btn-sm" type="button">Save Styling</button>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small text-secondary mb-0">Brightness (<span id="bgBrightnessVal">100%</span>)</label>
+                    <input id="bgCustomBrightness" type="range" class="form-range" min="40" max="150" value="100">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small text-secondary mb-0">Contrast (<span id="bgContrastVal">100%</span>)</label>
+                    <input id="bgCustomContrast" type="range" class="form-range" min="60" max="160" value="100">
+                  </div>
+                  <div class="col-4">
+                    <label class="form-label small text-secondary mb-0">Blur (<span id="bgBlurVal">0px</span>)</label>
+                    <input id="bgCustomBlur" type="range" class="form-range" min="0" max="20" value="0">
+                  </div>
+                  <div class="col-4">
+                    <label class="form-label small text-secondary mb-0">Opacity (<span id="bgOpacityVal">100%</span>)</label>
+                    <input id="bgCustomOpacity" type="range" class="form-range" min="15" max="100" value="100">
+                  </div>
+                  <div class="col-4">
+                    <label class="form-label small text-secondary mb-0">Dark Overlay (<span id="bgOverlayVal">35%</span>)</label>
+                    <input id="bgCustomDarkOverlay" type="range" class="form-range" min="0" max="85" value="35">
+                  </div>
+                  <div class="col-6">
+                    <label for="bgCustomGradient" class="form-label small text-secondary mb-1">Gradient Overlay</label>
+                    <select id="bgCustomGradient" class="form-select form-select-sm">
+                      <option value="vignette">Soft Vignette</option>
+                      <option value="gold">Gold Sanctuary Glow</option>
+                      <option value="obsidian">Bottom Obsidian Scrim</option>
+                      <option value="none">None</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label for="bgCustomScaling" class="form-label small text-secondary mb-1">Background Scaling</label>
+                    <select id="bgCustomScaling" class="form-select form-select-sm">
+                      <option value="cover">Fill Screen (Cover)</option>
+                      <option value="contain">Fit Inside (Contain)</option>
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <label for="bgCustomAlign" class="form-label small text-secondary mb-1">Text Align</label>
+                    <select id="bgCustomAlign" class="form-select form-select-sm">
+                      <option value="center">Center</option>
+                      <option value="left">Left</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <label for="bgCustomPosition" class="form-label small text-secondary mb-1">Text Position</label>
+                    <select id="bgCustomPosition" class="form-select form-select-sm">
+                      <option value="center">Middle</option>
+                      <option value="flex-start">Top</option>
+                      <option value="flex-end">Bottom</option>
+                    </select>
+                  </div>
+                  <div class="col-4 d-flex align-items-end">
+                    <div class="form-check form-switch mb-1">
+                      <input class="form-check-input" type="checkbox" id="bgCustomShadowCheck" checked>
+                      <label class="form-check-label small" for="bgCustomShadowCheck">Shadow</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 17. LIVE STREAM OVERLAY FOR OBS VIEW ==================== -->
+        <section id="view-obs-overlay" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">OBS Livestream Overlay</h2>
+              <p class="text-secondary small mb-0">Transparent OBS Browser Source overlay (1920×1080 &amp; 1280×720) synchronized automatically with live slides.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span id="obsVisibleBadge" class="badge text-bg-success">OVERLAY VISIBLE</span>
+              <span id="obsConnBadge" class="badge text-bg-secondary">Overlay Not Opened Locally</span>
+              <button id="obsShowBtn" class="btn btn-success btn-sm fw-semibold" type="button">Show Overlay</button>
+              <button id="obsHideBtn" class="btn btn-outline-danger btn-sm" type="button">Hide Overlay</button>
+              <button id="obsResetBtn" class="btn btn-outline-secondary btn-sm" type="button">Reset</button>
+              <button id="obsOpenTabBtn" class="btn btn-warning btn-sm text-dark fw-semibold" type="button">Open Overlay Tab</button>
+            </div>
+          </div>
+
+          <div class="wls-card mb-3">
+            <label for="obsOverlayUrlInput" class="form-label small text-warning fw-semibold mb-1">OBS Studio Browser Source URL (<code>/Church-Lyrics-Generator/overlay.html</code>)</label>
+            <div class="input-group input-group-sm">
+              <input id="obsOverlayUrlInput" type="text" class="form-control font-monospace" readonly>
+              <button id="obsCopyUrlBtn" class="btn btn-warning text-dark fw-semibold" type="button"><i class="bi bi-clipboard me-1"></i>Copy OBS URL</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-lg-5">
+              <div class="wls-card h-100">
+                <h3 class="h6 fw-semibold mb-3">Overlay Customization</h3>
+                <div class="row g-2">
+                  <div class="col-12">
+                    <label for="obsLayoutSelect" class="form-label small text-secondary mb-1">Overlay Layout Type</label>
+                    <select id="obsLayoutSelect" class="form-select form-select-sm">
+                      <option value="tamil_tanglish">Tamil + Tanglish Lyrics Overlay</option>
+                      <option value="lyrics">Lyrics Only Overlay</option>
+                      <option value="bible">Bible Verse Lower Third</option>
+                      <option value="song_title">Song Title Overlay</option>
+                      <option value="announcement">Church Announcement Overlay</option>
+                      <option value="custom_lower_third">Custom Lower Third</option>
+                    </select>
+                  </div>
+
+                  <div class="col-6">
+                    <label for="obsFontSizeInput" class="form-label small text-secondary mb-1">Font Size (<span id="obsFontSizeVal">34px</span>)</label>
+                    <input id="obsFontSizeInput" type="range" class="form-range" min="20" max="58" value="34">
+                  </div>
+                  <div class="col-6">
+                    <label for="obsBgOpacityRange" class="form-label small text-secondary mb-1">Box Opacity (<span id="obsOpacityVal">72%</span>)</label>
+                    <input id="obsBgOpacityRange" type="range" class="form-range" min="0" max="95" value="72">
+                  </div>
+
+                  <div class="col-4">
+                    <label for="obsTextColorInput" class="form-label small text-secondary mb-1">Primary Color</label>
+                    <input id="obsTextColorInput" type="color" class="form-control form-control-color form-control-sm w-100" value="#FFFFFF">
+                  </div>
+                  <div class="col-4">
+                    <label for="obsTanglishColorInput" class="form-label small text-secondary mb-1">Secondary</label>
+                    <input id="obsTanglishColorInput" type="color" class="form-control form-control-color form-control-sm w-100" value="#FACC15">
+                  </div>
+                  <div class="col-4">
+                    <label for="obsBgColorInput" class="form-label small text-secondary mb-1">Box Tint</label>
+                    <input id="obsBgColorInput" type="color" class="form-control form-control-color form-control-sm w-100" value="#090b10">
+                  </div>
+
+                  <div class="col-6">
+                    <label for="obsAlignSelect" class="form-label small text-secondary mb-1">Alignment</label>
+                    <select id="obsAlignSelect" class="form-select form-select-sm">
+                      <option value="center">Center</option>
+                      <option value="left">Left</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label for="obsPositionSelect" class="form-label small text-secondary mb-1">Vertical Position</label>
+                    <select id="obsPositionSelect" class="form-select form-select-sm">
+                      <option value="bottom">Lower Third (Bottom)</option>
+                      <option value="top">Top Bar</option>
+                      <option value="center">Center</option>
+                    </select>
+                  </div>
+
+                  <div class="col-6">
+                    <div class="form-check form-switch mt-2">
+                      <input class="form-check-input" type="checkbox" id="obsShowTitleCheck" checked>
+                      <label class="form-check-label small" for="obsShowTitleCheck">Show Song Title</label>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <div class="form-check form-switch mt-2">
+                      <input class="form-check-input" type="checkbox" id="obsShadowCheck" checked>
+                      <label class="form-check-label small" for="obsShadowCheck">Text Shadow</label>
+                    </div>
+                  </div>
+
+                  <div class="col-12 mt-2">
+                    <label for="obsCustomTextInput" class="form-label small text-secondary mb-1">Custom Lower-Third Message</label>
+                    <div class="input-group input-group-sm">
+                      <input id="obsCustomTextInput" type="text" class="form-control" placeholder="e.g. Subscribe • Welcome to Live Service">
+                      <button id="obsPushCustomBtn" class="btn btn-outline-warning" type="button">Push Custom</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="wls-card mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 fw-semibold mb-0">Simulated Transparency Preview (16:9)</h3>
+                  <span class="small text-secondary">Checkerboard indicates alpha transparency in OBS</span>
+                </div>
+                <div id="obsSimulatedStage" class="wls-obs-checker-stage wls-aspect-16-9 p-4 d-flex justify-content-center" style="align-items:flex-end;">
+                  <div id="obsSimulatedPreviewCard" class="w-100 rounded p-3 border border-warning-subtle" style="border-left:5px solid #facc15 !important;background:rgba(9,11,16,0.72);text-align:center;">
+                    <div id="obsSimHeader" class="small fw-bold text-warning text-uppercase mb-1">Worship Song</div>
+                    <div id="obsSimPrimary" class="fw-bold text-light">Select a slide in Live Presentation to preview OBS overlay</div>
+                    <div id="obsSimSecondary" class="small text-warning mt-1"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wls-card small">
+                <h3 class="h6 fw-bold text-warning mb-2"><i class="bi bi-info-circle me-1"></i>OBS Setup &amp; Same-Computer vs. Network Note</h3>
+                <ol class="mb-2 ps-3 text-light">
+                  <li>In OBS Studio, click <strong>Sources → + → Browser</strong> and set width/height to <code>1920×1080</code> (or <code>1280×720</code>).</li>
+                  <li>Paste the <code>overlay.html</code> URL above and check <em>Control Audio / Shutdown when not visible</em> as preferred.</li>
+                </ol>
+                <div class="text-secondary">
+                  <strong>Same-Browser Note:</strong> On a single streaming + projection PC, OBS Browser Source shares Chromium storage/channels with Chrome only when pointing to a local relay or window capture; across two separate computers on different browsers, an external WebSocket backend is required because static GitHub Pages does not run a server.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 18. MOBILE REMOTE CONTROL VIEW ==================== -->
+        <section id="view-mobile-remote" class="wls-view">
+          <div class="wls-view-header mb-3">
+            <div>
+              <h2 class="h4 fw-bold mb-1">Mobile Remote Control &amp; QR Pairing</h2>
+              <p class="text-secondary small mb-0">Touch-friendly remote interface with pairing code, QR code &amp; pluggable remote transport status.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="remOpenTabBtn" class="btn btn-warning btn-sm text-dark fw-semibold" type="button"><i class="bi bi-phone me-1"></i>Open Remote Tab</button>
+              <button id="remRegenerateCodeBtn" class="btn btn-outline-light btn-sm" type="button"><i class="bi bi-arrow-clockwise me-1"></i>New Code</button>
+              <button id="remDisconnectBtn" class="btn btn-outline-danger btn-sm" type="button">Disconnect All</button>
+            </div>
+          </div>
+
+          <div class="alert alert-warning py-2 px-3 small mb-3">
+            <i class="bi bi-exclamation-diamond-fill me-2"></i>
+            <strong>Static GitHub Pages Architecture Notice:</strong> Without a connected WebSocket backend server below, QR pairing syncs strictly within the <strong>same browser session</strong> via <code>BroadcastChannel</code> + <code>localStorage</code>. Cross-device phone-to-laptop live control over the internet requires connecting an external WebSocket server.
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-5">
+              <div class="wls-card h-100 text-center d-flex flex-column align-items-center justify-content-center">
+                <div class="small text-secondary text-uppercase fw-bold mb-2">Session Pairing Code</div>
+                <div id="remPairingCodeBadge" class="font-monospace fw-bold text-warning mb-3" style="font-size:2rem;letter-spacing:0.18em;">------</div>
+                <div id="remQrContainer" class="mb-3 p-2 bg-white rounded-3"></div>
+                <div class="input-group input-group-sm">
+                  <input id="remPairingUrlInput" type="text" class="form-control font-monospace" readonly>
+                  <button id="remCopyUrlBtn" class="btn btn-outline-warning" type="button">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-7">
+              <div class="wls-card mb-3">
+                <h3 class="h6 fw-semibold mb-2">Connection Status (Live Verified)</h3>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <span id="remLocalStatusBadge" class="badge text-bg-secondary">Local Tab Remote: Checking...</span>
+                  <span id="remExternalStatusBadge" class="badge text-bg-warning text-dark">Cross-Device Backend: Not Configured</span>
+                </div>
+                <p class="small text-secondary mb-0">
+                  We never fake remote connectivity: external cross-device status only turns green when an actual WebSocket handshake succeeds.
+                </p>
+              </div>
+
+              <div class="wls-card">
+                <h3 class="h6 fw-semibold mb-2">Optional Cross-Device WebSocket Relay Adapter</h3>
+                <p class="small text-secondary mb-2">
+                  To control from a separate physical phone or iPad over Wi-Fi / Internet, connect a compatible <code>ws://</code> or <code>wss://</code> relay server:
+                </p>
+                <div class="input-group input-group-sm mb-2">
+                  <input id="remBackendWsInput" type="url" class="form-control" placeholder="wss://your-relay.example.com/wls">
+                  <button id="remBackendConnectBtn" class="btn btn-primary" type="button">Connect</button>
+                  <button id="remBackendDisconnectBtn" class="btn btn-outline-danger" type="button">Disconnect</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -2516,8 +3121,10 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
 
   <!-- Modular Application Scripts -->
+  <script defer src="js/app-db.js"></script>
   <script defer src="js/storage.js"></script>
   <script defer src="js/live-sync.js"></script>
   <script defer src="js/songs.js"></script>
@@ -2527,6 +3134,11 @@
   <script defer src="js/countdown.js"></script>
   <script defer src="js/announcements.js"></script>
   <script defer src="js/bible-generator.js"></script>
+  <script defer src="js/service-planner.js"></script>
+  <script defer src="js/chord-manager.js"></script>
+  <script defer src="js/background-studio.js"></script>
+  <script defer src="js/obs-overlay.js"></script>
+  <script defer src="js/mobile-remote.js"></script>
   <script defer src="js/pptx-renderer.js"></script>
   <script defer src="js/pptx-library.js"></script>
   <script defer src="js/tamil-transliterator.js"></script>

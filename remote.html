@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mobile Remote Control — Worship Lyrics Studio</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: #090b10;
+      color: #f8fafc;
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      padding-bottom: 28px;
+    }
+
+    .remote-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .remote-card {
+      background: #131722;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .remote-tap-btn {
+      min-height: 58px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 14px;
+    }
+
+    .remote-slide-preview {
+      background: #05070b;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      white-space: pre-line;
+      font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="remote-shell">
+    <!-- Top Header & Honest Sync Scope Banner -->
+    <div class="remote-card mb-3">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <img src="assets/icons/logo.svg" alt="Logo" style="width:28px;height:28px;border-radius:8px;">
+          <div class="fw-bold text-truncate">Worship Remote Control</div>
+        </div>
+        <span id="remoteConnPill" class="badge text-bg-secondary">Checking...</span>
+      </div>
+      <div id="remoteScopeBanner" class="small text-warning" style="font-size:0.78rem;">
+        Checking connection to Operator session...
+      </div>
+    </div>
+
+    <!-- Pairing Panel -->
+    <div class="remote-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-7">
+          <label for="remotePairCodeInput" class="form-label small text-secondary mb-1">Pairing Code</label>
+          <input id="remotePairCodeInput" type="text" class="form-control form-control-sm font-monospace" placeholder="Enter 6-char code">
+        </div>
+        <div class="col-5">
+          <button id="remoteConnectBtn" class="btn btn-warning btn-sm text-dark fw-bold w-100" type="button">Connect</button>
+        </div>
+      </div>
+      <div class="mt-2 pt-2 border-top border-secondary-subtle">
+        <div class="input-group input-group-sm">
+          <input id="remoteWsUrlInput" type="url" class="form-control" placeholder="Optional external ws:// backend URL">
+          <button id="remoteWsConnectBtn" class="btn btn-outline-info" type="button">WS Connect</button>
+        </div>
+        <div class="small text-secondary mt-1" style="font-size:0.72rem;">
+          Static GitHub Pages syncs across tabs in the same browser only. Connecting a separate phone requires an external WebSocket server.
+        </div>
+      </div>
+    </div>
+
+    <!-- Current Song & Slide Previews -->
+    <div class="remote-card mb-3">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <div id="remoteSongTitle" class="fw-bold text-light text-truncate">No Song Selected</div>
+        <span id="remoteSlideBadge" class="badge text-bg-warning text-dark font-monospace">0 / 0</span>
+      </div>
+
+      <div class="small text-warning text-uppercase fw-bold mb-1" style="font-size:0.7rem;">Current Slide</div>
+      <div id="remoteCurrentText" class="remote-slide-preview text-light mb-2">—</div>
+
+      <div class="small text-info text-uppercase fw-bold mb-1" style="font-size:0.7rem;">Next Slide Preview</div>
+      <div id="remoteNextText" class="remote-slide-preview text-warning small" style="border-color:rgba(255,255,255,0.12);">—</div>
+    </div>
+
+    <!-- Giant Ergonomic Transport Controls -->
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <button id="remPrevBtn" class="btn btn-outline-light w-100 remote-tap-btn" type="button">
+          <i class="bi bi-arrow-left me-1"></i>PREV
+        </button>
+      </div>
+      <div class="col-6">
+        <button id="remNextBtn" class="btn btn-warning text-dark w-100 remote-tap-btn" type="button">
+          NEXT<i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+      <div class="col-4">
+        <button id="remBlankBtn" class="btn btn-outline-danger w-100 py-2 fw-semibold" type="button">Blank</button>
+      </div>
+      <div class="col-4">
+        <button id="remClearBtn" class="btn btn-outline-info w-100 py-2 fw-semibold" type="button">Clear</button>
+      </div>
+      <div class="col-4">
+        <button id="remRestoreBtn" class="btn btn-success w-100 py-2 fw-semibold" type="button">Restore</button>
+      </div>
+    </div>
+
+    <!-- Song & Service Order Switcher -->
+    <div class="remote-card mb-3">
+      <label for="remoteSongSelect" class="form-label small text-secondary mb-1">Switch Song</label>
+      <div class="input-group input-group-sm mb-2">
+        <select id="remoteSongSelect" class="form-select"></select>
+        <button id="remGoSongBtn" class="btn btn-warning text-dark fw-bold" type="button">Go</button>
+      </div>
+
+      <div id="remoteServiceWrap" class="d-none mt-2 pt-2 border-top border-secondary-subtle">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="small text-warning fw-semibold">Service Order Navigation</span>
+          <span id="remoteServiceName" class="small text-secondary text-truncate ms-2"></span>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="remPrevServiceItemBtn" class="btn btn-outline-secondary btn-sm flex-fill" type="button">Prev Item</button>
+          <button id="remNextServiceItemBtn" class="btn btn-outline-warning btn-sm flex-fill" type="button">Next Item</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown Quick Controls -->
+    <div class="remote-card">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="small text-secondary fw-semibold">Pre-Service Countdown</span>
+        <span id="remoteCountdownReadout" class="font-monospace fw-bold text-warning">05:00</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="remCdStartBtn" class="btn btn-outline-warning btn-sm flex-fill" type="button">Start</button>
+        <button id="remCdPauseBtn" class="btn btn-outline-light btn-sm flex-fill" type="button">Pause</button>
+        <button id="remCdResetBtn" class="btn btn-outline-secondary btn-sm flex-fill" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/live-sync.js"></script>
+  <script>
+    (function (global) {
+      'use strict';
+
+      if (global.WLS && global.WLS.Storage && !global.WLS.Storage.state) {
+        global.WLS.Storage.init();
+      }
+
+      const params = new URLSearchParams(global.location.search);
+      const urlCode = params.get('pair') || '';
+      const pairInput = document.getElementById('remotePairCodeInput');
+      if (pairInput && urlCode) pairInput.value = urlCode;
+
+      function extractSummary(slide) {
+        if (!slide) return '—';
+        if (slide.type === 'title') return slide.titleText || slide.songTitle || 'Title';
+        if (slide.type === 'announcement') return (slide.titleText || slide.title || '') + '\n' + (slide.description || '');
+        if (slide.type === 'bible') return (slide.reference || '') + '\n' + (slide.tamilText || slide.englishText || '');
+        return [slide.text, slide.nextCueText].filter(Boolean).join('\n');
+      }
+
+      function populateSongs(currentTitle) {
+        const sel = document.getElementById('remoteSongSelect');
+        if (!sel || !global.WLS.Storage) return;
+        const songs = global.WLS.Storage.getSongs();
+        sel.innerHTML = songs
+          .map(function (s) {
+            const match = currentTitle && s.title === currentTitle ? ' selected' : '';
+            return '<option value="' + s.id + '"' + match + '>' + s.title + '</option>';
+          })
+          .join('');
+      }
+
+      function updateStatusUI() {
+        const conn = global.WLS.LiveSync.getConnectionStatus();
+        const pill = document.getElementById('remoteConnPill');
+        const banner = document.getElementById('remoteScopeBanner');
+        const state = global.WLS.LiveSync.state || {};
+        const expectedCode = state.remoteSession && state.remoteSession.pairingCode;
+        const entered = (pairInput && pairInput.value.trim().toUpperCase()) || '';
+
+        if (conn.externalBackendConnected) {
+          pill.className = 'badge text-bg-success';
+          pill.textContent = 'External WS Connected';
+          banner.textContent = 'Connected across devices via external WebSocket server.';
+          banner.className = 'small text-success';
+        } else if (conn.operatorConnected) {
+          const codeMatches = !expectedCode || !entered || expectedCode === entered;
+          pill.className = codeMatches ? 'badge text-bg-info text-dark' : 'badge text-bg-warning text-dark';
+          pill.textContent = codeMatches ? 'Local Tab Paired' : 'Code Mismatch (Local)';
+          banner.textContent = codeMatches
+            ? 'Same-browser local sync active via BroadcastChannel + localStorage (no cross-device internet server).'
+            : 'Entered pairing code does not match Operator code (' + expectedCode + ').';
+          banner.className = 'small text-info';
+        } else {
+          pill.className = 'badge text-bg-danger';
+          pill.textContent = 'Not Connected';
+          banner.textContent = 'No Operator window detected in this browser, and no external WebSocket backend is connected.';
+          banner.className = 'small text-danger';
+        }
+      }
+
+      function renderState(state) {
+        if (!state) return;
+        document.getElementById('remoteSongTitle').textContent = state.songTitle || 'No Song Selected';
+        document.getElementById('remoteSlideBadge').textContent = state.totalSlides ? (state.slideNumber + ' / ' + state.totalSlides) : 'Ready';
+        document.getElementById('remoteCurrentText').textContent = extractSummary(state.currentSlide);
+        document.getElementById('remoteNextText').textContent = extractSummary(state.nextSlide);
+        populateSongs(state.songTitle);
+
+        const svcWrap = document.getElementById('remoteServiceWrap');
+        if (svcWrap) {
+          const hasService = Boolean(state.currentService && state.serviceItems && state.serviceItems.length);
+          svcWrap.classList.toggle('d-none', !hasService);
+          if (hasService) {
+            document.getElementById('remoteServiceName').textContent = state.currentService.title || '';
+          }
+        }
+
+        const rem = global.WLS.LiveSync.computeCountdownRemaining(state.countdown);
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        document.getElementById('remoteCountdownReadout').textContent = m + ':' + s;
+        updateStatusUI();
+      }
+
+      function sendCmd(action, data) {
+        global.WLS.LiveSync.sendCommand(action, Object.assign({ pairCode: (pairInput && pairInput.value.trim()) || '' }, data || {}));
+      }
+
+      document.getElementById('remPrevBtn').addEventListener('click', function () { sendCmd('prevSlide'); });
+      document.getElementById('remNextBtn').addEventListener('click', function () { sendCmd('nextSlide'); });
+      document.getElementById('remBlankBtn').addEventListener('click', function () { sendCmd('blank'); });
+      document.getElementById('remClearBtn').addEventListener('click', function () { sendCmd('clear'); });
+      document.getElementById('remRestoreBtn').addEventListener('click', function () { sendCmd('restore'); });
+      document.getElementById('remGoSongBtn').addEventListener('click', function () {
+        const id = document.getElementById('remoteSongSelect').value;
+        if (id) sendCmd('selectSong', { songId: id, slideIndex: 0 });
+      });
+      document.getElementById('remPrevServiceItemBtn').addEventListener('click', function () { sendCmd('prevServiceItem'); });
+      document.getElementById('remNextServiceItemBtn').addEventListener('click', function () { sendCmd('nextServiceItem'); });
+      document.getElementById('remCdStartBtn').addEventListener('click', function () { sendCmd('countdownStart'); });
+      document.getElementById('remCdPauseBtn').addEventListener('click', function () { sendCmd('countdownPause'); });
+      document.getElementById('remCdResetBtn').addEventListener('click', function () { sendCmd('countdownReset'); });
+
+      document.getElementById('remoteConnectBtn').addEventListener('click', updateStatusUI);
+      document.getElementById('remoteWsConnectBtn').addEventListener('click', function () {
+        const url = document.getElementById('remoteWsUrlInput').value.trim();
+        const res = global.WLS.LiveSync.connectExternalBackend(url);
+        if (!res.ok) alert(res.error);
+        updateStatusUI();
+      });
+
+      const initialState = global.WLS.LiveSync.init('remote');
+      global.WLS.LiveSync.subscribe(renderState);
+      global.WLS.LiveSync.subscribeConnection(updateStatusUI);
+      renderState(initialState);
+      setInterval(function () { renderState(global.WLS.LiveSync.state); }, 500);
+    })(window);
+  </script>
+</body>
+</html>

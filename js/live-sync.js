@@ -29,12 +29,55 @@
     };
   }
 
+  function createDefaultOverlay() {
+    return {
+      visible: true,
+      layout: 'tamil_tanglish', // 'lyrics' | 'tamil_tanglish' | 'bible' | 'song_title' | 'announcement' | 'custom_lower_third'
+      fontSize: 34,
+      textColor: '#FFFFFF',
+      tanglishColor: '#FACC15',
+      bgOpacity: 0.72,
+      bgColor: '#090b10',
+      shadow: true,
+      alignment: 'center',
+      position: 'bottom', // 'bottom' | 'top' | 'center'
+      showSongTitle: true,
+      customText: ''
+    };
+  }
+
+  function createDefaultChordOverlay() {
+    return {
+      showOnStage: 'lyrics', // 'lyrics' | 'chords_lyrics' | 'chords'
+      key: '',
+      originalKey: '',
+      bpm: '',
+      timeSig: '',
+      capo: 0,
+      chartText: ''
+    };
+  }
+
+  function createDefaultRemoteSession() {
+    return {
+      pairingCode: '',
+      pairedAt: 0,
+      externalBackendUrl: '',
+      externalConnected: false
+    };
+  }
+
   function createDefaultLiveState() {
     return {
       version: 1,
       updatedAt: Date.now(),
-      contentKind: 'lyrics', // 'lyrics' | 'announcement' | 'bible' | 'countdown'
+      contentKind: 'lyrics', // 'lyrics' | 'announcement' | 'bible' | 'countdown' | 'sermon'
       screenMode: 'live', // 'live' | 'blank' | 'clear' | 'logo'
+      currentService: null,
+      serviceItems: [],
+      currentServiceItemIndex: -1,
+      currentSongId: null,
+      previousSlide: null,
       currentSlide: null,
       nextSlide: null,
       slideNumber: 0,
@@ -43,13 +86,17 @@
       sectionLabel: '',
       upcomingSongTitle: '',
       deckModeLabel: 'Ready',
+      currentBackground: null,
       fontZoom: 1,
       bgScrim: 0.35,
       showLowerThird: false,
       lowerThirdText: '',
       churchName: 'Grace Sanctuary',
       churchLogo: 'assets/icons/logo.svg',
-      countdown: createDefaultCountdown()
+      countdown: createDefaultCountdown(),
+      overlay: createDefaultOverlay(),
+      chordOverlay: createDefaultChordOverlay(),
+      remoteSession: createDefaultRemoteSession()
     };
   }
 
@@ -81,7 +128,11 @@
     commandListeners: new Set(),
     projectorWindow: null,
     stageWindow: null,
-    heartbeats: { projector: 0, stage: 0, operator: 0 },
+    overlayWindow: null,
+    remoteWindow: null,
+    heartbeats: { projector: 0, stage: 0, overlay: 0, remote: 0, operator: 0 },
+    externalWs: null,
+    externalWsConnected: false,
     heartbeatTimer: null,
     storagePollTimer: null,
     lastHandledCmdTs: 0,
@@ -142,6 +193,10 @@
       const base = createDefaultLiveState();
       const merged = Object.assign({}, base, raw || {});
       merged.countdown = Object.assign({}, createDefaultCountdown(), (raw && raw.countdown) || {});
+      merged.overlay = Object.assign({}, createDefaultOverlay(), (raw && raw.overlay) || {});
+      merged.chordOverlay = Object.assign({}, createDefaultChordOverlay(), (raw && raw.chordOverlay) || {});
+      merged.remoteSession = Object.assign({}, createDefaultRemoteSession(), (raw && raw.remoteSession) || {});
+      if (!Array.isArray(merged.serviceItems)) merged.serviceItems = [];
       return merged;
     },
 
@@ -167,7 +222,7 @@
     },
 
     mergeHeartbeats(hb) {
-      ['operator', 'projector', 'stage'].forEach((k) => {
+      ['operator', 'projector', 'stage', 'overlay', 'remote'].forEach((k) => {
         if (hb[k] && hb[k] > (this.heartbeats[k] || 0)) {
           this.heartbeats[k] = hb[k];
         }
@@ -360,15 +415,26 @@
       this.loadHeartbeatsFromStorage();
       const projHandleOpen = Boolean(this.projectorWindow && !this.projectorWindow.closed);
       const stageHandleOpen = Boolean(this.stageWindow && !this.stageWindow.closed);
+      const overlayHandleOpen = Boolean(this.overlayWindow && !this.overlayWindow.closed);
+      const remoteHandleOpen = Boolean(this.remoteWindow && !this.remoteWindow.closed);
       const projAge = this.heartbeats.projector ? now - this.heartbeats.projector : Infinity;
       const stageAge = this.heartbeats.stage ? now - this.heartbeats.stage : Infinity;
+      const overlayAge = this.heartbeats.overlay ? now - this.heartbeats.overlay : Infinity;
+      const remoteAge = this.heartbeats.remote ? now - this.heartbeats.remote : Infinity;
+      const opAge = this.heartbeats.operator ? now - this.heartbeats.operator : Infinity;
 
       return {
         broadcastSupported: typeof global.BroadcastChannel === 'function',
+        operatorConnected: opAge <= HEARTBEAT_TTL_MS,
         projectorConnected: projHandleOpen || projAge <= HEARTBEAT_TTL_MS,
         stageConnected: stageHandleOpen || stageAge <= HEARTBEAT_TTL_MS,
+        overlayConnected: overlayHandleOpen || overlayAge <= HEARTBEAT_TTL_MS,
+        remoteConnectedLocal: remoteHandleOpen || remoteAge <= HEARTBEAT_TTL_MS,
+        externalBackendConnected: Boolean(this.externalWs && this.externalWs.readyState === 1 && this.externalWsConnected),
         projectorAgeMs: projAge,
-        stageAgeMs: stageAge
+        stageAgeMs: stageAge,
+        overlayAgeMs: overlayAge,
+        remoteAgeMs: remoteAge
       };
     },
 
@@ -380,7 +446,16 @@
       if (partial.countdown) {
         next.countdown = Object.assign({}, this.state.countdown, partial.countdown);
       }
-      if (WLS.Storage) {
+      if (partial.overlay) {
+        next.overlay = Object.assign({}, this.state.overlay, partial.overlay);
+      }
+      if (partial.chordOverlay) {
+        next.chordOverlay = Object.assign({}, this.state.chordOverlay, partial.chordOverlay);
+      }
+      if (partial.remoteSession) {
+        next.remoteSession = Object.assign({}, this.state.remoteSession, partial.remoteSession);
+      }
+      if (WLS.Storage && WLS.Storage.state) {
         const settings = WLS.Storage.getSettings();
         next.churchName = next.churchName || settings.churchName || 'Grace Sanctuary';
         next.churchLogo = next.churchLogo || settings.logo || 'assets/icons/logo.svg';
@@ -393,6 +468,7 @@
         from: this.windowId,
         payload: this.state
       });
+      this.sendExternalSocket({ type: 'STATE_UPDATE', payload: this.state });
 
       // Mirror basic slide state to legacy BroadcastChannel so any legacy popout stays updated too
       if (this.legacyChannel && next.currentSlide) {
@@ -479,6 +555,115 @@
         this.emitConnectionStatus();
       }, 250);
       return win;
+    },
+
+    openOverlayWindow() {
+      if (this.overlayWindow && !this.overlayWindow.closed) {
+        this.overlayWindow.focus();
+        this.publishState({});
+        return this.overlayWindow;
+      }
+      const win = global.open('./overlay.html', 'WLS_OBS_Overlay_Tab');
+      if (!win) {
+        if (WLS.toast) WLS.toast('Pop-up blocked! Open overlay.html manually or copy URL into OBS.', 'warning');
+        return null;
+      }
+      this.overlayWindow = win;
+      setTimeout(() => {
+        this.saveStateToStorage();
+        this.postEnvelope({ type: 'STATE_UPDATE', from: this.windowId, payload: this.state });
+        this.emitConnectionStatus();
+      }, 250);
+      return win;
+    },
+
+    openRemoteWindow(pairingCode = '') {
+      const suffix = pairingCode ? `?pair=${encodeURIComponent(pairingCode)}` : '';
+      const win = global.open(`./remote.html${suffix}`, 'WLS_Remote_Tab');
+      if (!win) {
+        if (WLS.toast) WLS.toast('Pop-up blocked! Open remote.html manually.', 'warning');
+        return null;
+      }
+      this.remoteWindow = win;
+      setTimeout(() => {
+        this.saveStateToStorage();
+        this.postEnvelope({ type: 'STATE_UPDATE', from: this.windowId, payload: this.state });
+        this.emitConnectionStatus();
+      }, 250);
+      return win;
+    },
+
+    /* Honest optional external WebSocket transport adapter — never simulates fake connections */
+    connectExternalBackend(wsUrl) {
+      this.disconnectExternalBackend();
+      if (!wsUrl || !/^wss?:\/\//i.test(wsUrl.trim())) {
+        return { ok: false, error: 'Enter a valid ws:// or wss:// WebSocket server URL.' };
+      }
+      try {
+        const ws = new global.WebSocket(wsUrl.trim());
+        this.externalWs = ws;
+        this.externalWsConnected = false;
+        this.publishState({
+          remoteSession: Object.assign({}, this.state.remoteSession, {
+            externalBackendUrl: wsUrl.trim(),
+            externalConnected: false
+          })
+        });
+
+        ws.addEventListener('open', () => {
+          this.externalWsConnected = true;
+          this.publishState({
+            remoteSession: Object.assign({}, this.state.remoteSession, {
+              externalBackendUrl: wsUrl.trim(),
+              externalConnected: true
+            })
+          });
+          this.emitConnectionStatus();
+        });
+        ws.addEventListener('message', (ev) => {
+          const msg = safeParse(ev.data);
+          if (!msg) return;
+          if (msg.type === 'COMMAND' && this.role === 'operator' && msg.cmd) {
+            this.emitCommand(msg.cmd);
+          } else if (msg.type === 'STATE_UPDATE' && this.role !== 'operator' && msg.payload) {
+            this.state = this.normalizeState(msg.payload);
+            this.emitState();
+          }
+        });
+        ws.addEventListener('close', () => {
+          this.externalWsConnected = false;
+          this.publishState({
+            remoteSession: Object.assign({}, this.state.remoteSession, { externalConnected: false })
+          });
+          this.emitConnectionStatus();
+        });
+        ws.addEventListener('error', () => {
+          this.externalWsConnected = false;
+          this.emitConnectionStatus();
+        });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err.message || 'WebSocket connection failed' };
+      }
+    },
+
+    disconnectExternalBackend() {
+      if (this.externalWs) {
+        try {
+          this.externalWs.close();
+        } catch (_) {}
+      }
+      this.externalWs = null;
+      this.externalWsConnected = false;
+      this.emitConnectionStatus();
+    },
+
+    sendExternalSocket(msg) {
+      if (this.externalWs && this.externalWs.readyState === 1) {
+        try {
+          this.externalWs.send(JSON.stringify(msg));
+        } catch (_) {}
+      }
     },
 
     forceResync() {

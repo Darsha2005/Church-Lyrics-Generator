@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OBS Livestream Overlay — Worship Lyrics Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Tamil:wght@500;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden !important;
+      font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+    }
+
+    .obs-canvas {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      padding: 4vh 5vw;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .obs-canvas.pos-bottom { align-items: flex-end; justify-content: center; }
+    .obs-canvas.pos-top { align-items: flex-start; justify-content: center; }
+    .obs-canvas.pos-center { align-items: center; justify-content: center; }
+    .obs-canvas.is-hidden { opacity: 0; }
+
+    .obs-card {
+      max-width: min(92vw, 1520px);
+      width: 100%;
+      border-radius: 16px;
+      padding: clamp(14px, 2.1vh, 26px) clamp(20px, 2.8vw, 42px);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-left: 6px solid #facc15;
+      transition: all 0.22s ease;
+    }
+
+    .obs-song-title-pill {
+      display: inline-block;
+      font-size: clamp(12px, 1.3vw, 18px);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-bottom: 8px;
+    }
+
+    .obs-primary-text {
+      font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+      font-weight: 700;
+      line-height: 1.42;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .obs-secondary-text {
+      margin-top: 8px;
+      font-family: 'Noto Serif', 'Inter', sans-serif;
+      font-weight: 600;
+      line-height: 1.38;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="obsCanvas" class="obs-canvas pos-bottom is-hidden" aria-label="OBS Transparent Livestream Overlay">
+    <div id="obsCard" class="obs-card">
+      <div id="obsHeader" class="obs-song-title-pill"></div>
+      <div id="obsPrimary" class="obs-primary-text"></div>
+      <div id="obsSecondary" class="obs-secondary-text"></div>
+    </div>
+  </div>
+
+  <script src="js/live-sync.js"></script>
+  <script>
+    (function (global) {
+      'use strict';
+
+      const canvas = document.getElementById('obsCanvas');
+      const card = document.getElementById('obsCard');
+      const headerEl = document.getElementById('obsHeader');
+      const primEl = document.getElementById('obsPrimary');
+      const secEl = document.getElementById('obsSecondary');
+
+      function hexToRgba(hex, alpha) {
+        const clean = String(hex || '#090b10').replace('#', '');
+        const full = clean.length === 3
+          ? clean.split('').map(function (c) { return c + c; }).join('')
+          : clean.padEnd(6, '0').slice(0, 6);
+        const r = parseInt(full.slice(0, 2), 16) || 9;
+        const g = parseInt(full.slice(2, 4), 16) || 11;
+        const b = parseInt(full.slice(4, 6), 16) || 16;
+        return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+      }
+
+      function renderOverlay(state) {
+        if (!state) return;
+        const ov = state.overlay || {};
+        const slide = state.currentSlide || null;
+
+        const isHidden = !ov.visible || state.screenMode === 'blank' || state.screenMode === 'clear' || state.screenMode === 'blackout';
+        canvas.className = 'obs-canvas pos-' + (ov.position || 'bottom') + (isHidden ? ' is-hidden' : '');
+
+        const opacity = ov.bgOpacity !== undefined ? Number(ov.bgOpacity) : 0.72;
+        card.style.background = hexToRgba(ov.bgColor || '#090b10', opacity);
+        card.style.borderColor = opacity <= 0.05 ? 'transparent' : 'rgba(250, 204, 21, 0.38)';
+        card.style.borderLeftWidth = opacity <= 0.05 ? '0px' : '6px';
+        card.style.textAlign = ov.alignment || 'center';
+
+        const shadowCss = ov.shadow !== false ? '0 3px 16px rgba(0,0,0,0.92)' : 'none';
+        const fSize = Number(ov.fontSize || 34);
+        primEl.style.fontSize = fSize + 'px';
+        primEl.style.color = ov.textColor || '#FFFFFF';
+        primEl.style.textShadow = shadowCss;
+
+        secEl.style.fontSize = Math.max(18, Math.round(fSize * 0.84)) + 'px';
+        secEl.style.color = ov.tanglishColor || '#FACC15';
+        secEl.style.textShadow = shadowCss;
+
+        const layout = ov.layout || 'tamil_tanglish';
+        let header = '';
+        let prim = '';
+        let sec = '';
+
+        if (layout === 'custom_lower_third') {
+          header = state.churchName || 'Livestream';
+          prim = ov.customText || state.lowerThirdText || '';
+        } else if (layout === 'song_title') {
+          header = 'NOW WORSHIPPING';
+          prim = state.songTitle || (slide && slide.songTitle) || '';
+          sec = (slide && slide.sectionLabel) || '';
+        } else if (layout === 'bible' || (slide && slide.type === 'bible')) {
+          header = (slide && slide.reference) || state.songTitle || 'Scripture Reading';
+          prim = (slide && (slide.tamilText || slide.text)) || '';
+          sec = (slide && slide.englishText) || '';
+        } else if (layout === 'announcement' || (slide && slide.type === 'announcement')) {
+          header = [slide && slide.category, slide && slide.dateText, slide && slide.timeText].filter(Boolean).join(' • ') || 'Announcement';
+          prim = (slide && (slide.titleText || slide.title)) || '';
+          sec = (slide && slide.description) || '';
+        } else if (slide) {
+          header = ov.showSongTitle !== false ? (state.songTitle || slide.songTitle || '') : '';
+          if (slide.type === 'title') {
+            prim = slide.titleText || state.songTitle || '';
+            sec = slide.subtitleText || '';
+          } else {
+            prim = slide.text || '';
+            sec = layout === 'tamil_tanglish' ? (slide.nextCueText || '') : '';
+          }
+        }
+
+        if (!prim && !sec) {
+          canvas.classList.add('is-hidden');
+        }
+
+        headerEl.style.display = header ? 'inline-block' : 'none';
+        headerEl.textContent = header;
+        primEl.textContent = prim;
+        secEl.style.display = sec ? 'block' : 'none';
+        secEl.textContent = sec;
+      }
+
+      const initialState = global.WLS.LiveSync.init('overlay');
+      global.WLS.LiveSync.subscribe(renderOverlay);
+      renderOverlay(initialState);
+    })(window);
+  </script>
+</body>
+</html>

@@ -19,6 +19,9 @@
     liveSongId: null,
     liveSlideIndex: 0,
     liveDeckSlides: [],
+    activeService: null,
+    serviceQueue: [],
+    serviceQueueIndex: -1,
     stageObserver: null,
 
     init() {
@@ -67,6 +70,21 @@
           break;
         case 'restore':
           this.restoreScreen();
+          break;
+        case 'prevServiceItem':
+          this.stepServiceItem(-1);
+          break;
+        case 'nextServiceItem':
+          this.stepServiceItem(1);
+          break;
+        case 'countdownStart':
+          WLS.Countdown?.start(true);
+          break;
+        case 'countdownPause':
+          WLS.Countdown?.pause();
+          break;
+        case 'countdownReset':
+          WLS.Countdown?.reset();
           break;
       }
     },
@@ -298,14 +316,45 @@
       this.liveSlideIndex = idx;
 
       const cur = slides[idx];
+      const prev = idx > 0 ? slides[idx - 1] : null;
       const next = slides[idx + 1] || null;
       const song = WLS.Storage.getSongById(targetSongId);
       const upcomingSongTitle = this.getUpcomingSongTitle(targetSongId);
       const settings = WLS.Storage.getSettings();
 
+      const assignedBg = WLS.BackgroundStudio?.getBackgroundForSong
+        ? WLS.BackgroundStudio.getBackgroundForSong(targetSongId)
+        : null;
+      const bgPayload = assignedBg
+        ? WLS.BackgroundStudio.toSyncPayload(assignedBg)
+        : WLS.LiveSync.state.currentBackground;
+
+      const chart = WLS.ChordManager?.chartsBySongId?.[targetSongId] || null;
+      const chordOverlay = chart
+        ? {
+            showOnStage: chart.stageMode || 'chords_lyrics',
+            key: chart.key || '',
+            originalKey: chart.originalKey || '',
+            bpm: chart.bpm || '',
+            timeSig: chart.timeSig || '',
+            capo: chart.capo || 0,
+            chartText: WLS.ChordManager.buildChartText(chart, chart.stageMode || 'chords_lyrics')
+          }
+        : {
+            showOnStage: 'lyrics',
+            key: '',
+            originalKey: '',
+            bpm: '',
+            timeSig: '',
+            capo: 0,
+            chartText: ''
+          };
+
       WLS.LiveSync.publishState({
         contentKind: 'lyrics',
         screenMode: 'live',
+        currentSongId: targetSongId,
+        previousSlide: prev,
         currentSlide: cur,
         nextSlide: next,
         slideNumber: idx + 1,
@@ -314,6 +363,8 @@
         sectionLabel: cur.sectionLabel || (cur.type === 'title' ? 'Title Slide' : 'Lyrics'),
         upcomingSongTitle,
         deckModeLabel: this.langMode === 'both' ? 'Tamil + Tanglish' : (this.langMode === 'tanglish' ? 'Tanglish' : 'Tamil'),
+        currentBackground: bgPayload || null,
+        chordOverlay,
         churchName: settings.churchName || 'Grace Sanctuary',
         churchLogo: settings.logo || 'assets/icons/logo.svg',
         countdown: Object.assign({}, WLS.LiveSync.state.countdown, { showOnProjector: false })
@@ -323,7 +374,155 @@
       this.highlightLiveSlideCard();
     },
 
+    startServiceSession(servicePlan, queue) {
+      this.activeService = servicePlan || null;
+      this.serviceQueue = Array.isArray(queue) ? queue : [];
+      this.serviceQueueIndex = 0;
+      if (this.serviceQueue.length) {
+        this.goServiceQueueAt(0);
+      }
+      this.renderServiceSessionBanner();
+    },
+
+    exitServiceSession() {
+      this.activeService = null;
+      this.serviceQueue = [];
+      this.serviceQueueIndex = -1;
+      WLS.LiveSync.publishState({
+        currentService: null,
+        serviceItems: [],
+        currentServiceItemIndex: -1
+      });
+      this.renderServiceSessionBanner();
+    },
+
+    goServiceQueueAt(idx) {
+      if (!this.serviceQueue.length) return;
+      const clamped = Math.max(0, Math.min(idx, this.serviceQueue.length - 1));
+      this.serviceQueueIndex = clamped;
+      const entry = this.serviceQueue[clamped];
+      const prevEntry = clamped > 0 ? this.serviceQueue[clamped - 1] : null;
+      const nextEntry = this.serviceQueue[clamped + 1] || null;
+      const settings = WLS.Storage.getSettings();
+
+      const nextDiffItem = this.serviceQueue.slice(clamped + 1).find((q) => q.serviceItemIndex !== entry.serviceItemIndex);
+
+      if (entry.itemType === 'countdown') {
+        const dur = Number(entry.durationSeconds || 300);
+        WLS.LiveSync.publishState({
+          contentKind: 'countdown',
+          screenMode: 'live',
+          currentService: {
+            id: this.activeService?.id,
+            title: this.activeService?.title,
+            category: this.activeService?.category
+          },
+          serviceItems: (this.activeService?.items || []).map((it) => ({ id: it.id, itemType: it.itemType, title: it.title })),
+          currentServiceItemIndex: entry.serviceItemIndex,
+          previousSlide: prevEntry ? prevEntry.slide : null,
+          currentSlide: entry.slide,
+          nextSlide: nextEntry ? nextEntry.slide : null,
+          slideNumber: clamped + 1,
+          totalSlides: this.serviceQueue.length,
+          songTitle: entry.songTitle || entry.serviceItemTitle,
+          sectionLabel: 'Pre-Service Countdown',
+          upcomingSongTitle: nextDiffItem ? nextDiffItem.serviceItemTitle : 'End of Service',
+          countdown: Object.assign({}, WLS.LiveSync.state.countdown, {
+            durationSeconds: dur,
+            remainingSeconds: dur,
+            status: 'running',
+            endAt: Date.now() + dur * 1000,
+            showOnProjector: true
+          })
+        });
+      } else {
+        if (entry.songId) {
+          this.liveSongId = entry.songId;
+          this.selectedSongId = entry.songId;
+          this.renderSongsList();
+          this.renderSlidesGrid();
+        }
+        const chart = entry.songId ? WLS.ChordManager?.chartsBySongId?.[entry.songId] : null;
+        const bgForSong = entry.songId && WLS.BackgroundStudio?.getBackgroundForSong
+          ? WLS.BackgroundStudio.getBackgroundForSong(entry.songId)
+          : null;
+
+        WLS.LiveSync.publishState({
+          contentKind: entry.itemType === 'bible' ? 'bible' : entry.itemType === 'announcement' ? 'announcement' : entry.itemType === 'sermon' ? 'sermon' : 'lyrics',
+          screenMode: 'live',
+          currentService: {
+            id: this.activeService?.id,
+            title: this.activeService?.title,
+            category: this.activeService?.category
+          },
+          serviceItems: (this.activeService?.items || []).map((it) => ({ id: it.id, itemType: it.itemType, title: it.title })),
+          currentServiceItemIndex: entry.serviceItemIndex,
+          currentSongId: entry.songId || null,
+          previousSlide: prevEntry ? prevEntry.slide : null,
+          currentSlide: entry.slide,
+          nextSlide: nextEntry ? nextEntry.slide : null,
+          slideNumber: clamped + 1,
+          totalSlides: this.serviceQueue.length,
+          songTitle: entry.songTitle || entry.serviceItemTitle,
+          sectionLabel: (entry.slide && entry.slide.sectionLabel) || entry.itemType.toUpperCase(),
+          upcomingSongTitle: nextDiffItem ? nextDiffItem.serviceItemTitle : 'End of Service',
+          deckModeLabel: `Service • ${this.activeService?.title || ''}`,
+          currentBackground: (entry.slide && entry.slide.motionBg) || (bgForSong ? WLS.BackgroundStudio.toSyncPayload(bgForSong) : WLS.LiveSync.state.currentBackground),
+          chordOverlay: chart
+            ? {
+                showOnStage: chart.stageMode || 'chords_lyrics',
+                key: chart.key || '',
+                originalKey: chart.originalKey || '',
+                bpm: chart.bpm || '',
+                timeSig: chart.timeSig || '',
+                capo: chart.capo || 0,
+                chartText: WLS.ChordManager.buildChartText(chart, chart.stageMode || 'chords_lyrics')
+              }
+            : { showOnStage: 'lyrics', key: '', chartText: '' },
+          churchName: settings.churchName || 'Grace Sanctuary',
+          churchLogo: settings.logo || 'assets/icons/logo.svg',
+          countdown: Object.assign({}, WLS.LiveSync.state.countdown, { showOnProjector: false })
+        });
+      }
+      this.renderServiceSessionBanner();
+    },
+
+    stepServiceItem(delta) {
+      if (!this.serviceQueue.length) {
+        if (delta > 0) this.nextSong();
+        else this.prevSong();
+        return;
+      }
+      const curItemIdx = this.serviceQueue[this.serviceQueueIndex]?.serviceItemIndex ?? 0;
+      const targetItemIdx = curItemIdx + delta;
+      const foundPos = this.serviceQueue.findIndex((q) => q.serviceItemIndex === targetItemIdx);
+      if (foundPos !== -1) {
+        this.goServiceQueueAt(foundPos);
+      }
+    },
+
+    renderServiceSessionBanner() {
+      const el = document.getElementById('liveServiceQueueBanner');
+      if (!el) return;
+      if (!this.activeService || !this.serviceQueue.length) {
+        el.classList.add('d-none');
+        return;
+      }
+      el.classList.remove('d-none');
+      const cur = this.serviceQueue[this.serviceQueueIndex];
+      const titleEl = document.getElementById('liveServiceBannerTitle');
+      const itemEl = document.getElementById('liveServiceBannerItem');
+      if (titleEl) titleEl.textContent = `${this.activeService.title} (${this.serviceQueueIndex + 1}/${this.serviceQueue.length})`;
+      if (itemEl && cur) itemEl.textContent = `Item ${(cur.serviceItemIndex || 0) + 1}: ${cur.serviceItemTitle}`;
+    },
+
     nextSlide() {
+      if (this.serviceQueue.length && this.serviceQueueIndex >= 0) {
+        if (this.serviceQueueIndex < this.serviceQueue.length - 1) {
+          this.goServiceQueueAt(this.serviceQueueIndex + 1);
+        }
+        return;
+      }
       if (!this.liveDeckSlides.length) {
         if (this.selectedSongSlides.length) {
           this.goLiveAt(this.selectedSongId, 0);
@@ -338,6 +537,10 @@
     },
 
     prevSlide() {
+      if (this.serviceQueue.length && this.serviceQueueIndex > 0) {
+        this.goServiceQueueAt(this.serviceQueueIndex - 1);
+        return;
+      }
       if (!this.liveDeckSlides.length) {
         if (this.selectedSongSlides.length) {
           this.goLiveAt(this.selectedSongId, 0);
@@ -579,6 +782,14 @@
       ['liveProjectorPreviewContent', 'dualProjectorPreviewContent'].forEach((elId) => {
         const el = document.getElementById(elId);
         if (!el) return;
+        let motionBg = state.currentBackground || null;
+        if (motionBg && motionBg.id && !motionBg.src && !motionBg.dataUrl && WLS.BackgroundStudio) {
+          const foundBg = WLS.BackgroundStudio.items.find((b) => b.id === motionBg.id);
+          if (foundBg) {
+            const url = foundBg.isBuiltIn ? foundBg.src : WLS.AppDB?.getBlobObjectUrl(foundBg);
+            motionBg = Object.assign({}, motionBg, { dataUrl: url, src: url });
+          }
+        }
         if (cdShowing) {
           WLS.Formatter.renderCountdownToContainer(el, state.countdown, {
             churchName: state.churchName,
@@ -589,7 +800,8 @@
             fontZoom: state.fontZoom || 1,
             bgScrim: state.bgScrim !== undefined ? state.bgScrim : 0.35,
             churchName: state.churchName,
-            churchLogo: state.churchLogo
+            churchLogo: state.churchLogo,
+            motionBg
           });
         }
       });

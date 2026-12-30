@@ -524,8 +524,12 @@
         return this.projectorWindow;
       }
 
-      // Open synchronously inside user gesture as a DETACHED popup window (so it can move to external monitor)
-      const feat = 'popup=yes,width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes';
+      // Reuse cached external monitor bounds so window opens directly on Monitor 2
+      let extBounds = null;
+      try { extBounds = JSON.parse(localStorage.getItem('s2_external_screen_v1') || 'null'); } catch (_) {}
+      const feat = extBounds
+        ? `popup=yes,left=${Math.round(extBounds.left)},top=${Math.round(extBounds.top)},width=${Math.round(extBounds.width)},height=${Math.round(extBounds.height)},menubar=no,toolbar=no,location=no,status=no,resizable=yes`
+        : 'popup=yes,width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes';
       const win = global.open('./projector.html', 'WLS_Projector_Window', feat);
       if (!win) {
         if (WLS.toast) {
@@ -552,12 +556,25 @@
           const screens = Array.from(details.screens || []);
           const ext = screens.find((s) => !s.isPrimary) || null;
           if (ext && win && !win.closed) {
+            const bounds = {
+              left: ext.availLeft ?? ext.left ?? 0,
+              top: ext.availTop ?? ext.top ?? 0,
+              width: ext.availWidth ?? ext.width ?? 1920,
+              height: ext.availHeight ?? ext.height ?? 1080
+            };
+            try { localStorage.setItem('s2_external_screen_v1', JSON.stringify(bounds)); } catch (_) {}
             try {
-              win.moveTo(ext.availLeft ?? ext.left ?? 0, ext.availTop ?? ext.top ?? 0);
-              win.resizeTo(ext.availWidth ?? ext.width ?? 1280, ext.availHeight ?? ext.height ?? 720);
-              WLS.toast(`${label} moved to external monitor (${ext.width}×${ext.height}). Click inside & press F for Fullscreen.`, 'success');
-              return true;
+              win.moveTo(bounds.left, bounds.top);
+              win.resizeTo(bounds.width, bounds.height);
             } catch (_) {}
+            try {
+              // Attempt direct fullscreen on the external screen (Chrome/Edge Multi-Screen API)
+              if (win.document && win.document.documentElement && typeof win.document.documentElement.requestFullscreen === 'function') {
+                win.document.documentElement.requestFullscreen({ screen: ext }).catch(() => {});
+              }
+            } catch (_) {}
+            WLS.toast(`${label} sent to external monitor (${ext.width}×${ext.height})! Press F if not fullscreen.`, 'success');
+            return true;
           } else if (screens.length <= 1) {
             WLS.toast(`Only 1 display detected by browser. Check OS Display Settings (Extend Mode) or drag the ${label} window to your monitor and press F.`, 'info');
             return false;

@@ -146,6 +146,7 @@
     <button id="projNextSongBtn" class="wls-proj-ctrl-btn" type="button" title="Next Song">Song &#9654;&#9654;</button>
     <button id="projPrevSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Slide (Left Arrow)">&#9664; Prev</button>
     <button id="projNextSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Next Slide (Right Arrow)">Next &#9654;</button>
+    <button id="projSendExtBtn" class="wls-proj-ctrl-btn" type="button" title="Send Fullscreen to External Monitor">Monitor 2 ↗</button>
     <button id="projectorFsBtn" class="wls-proj-ctrl-btn" type="button" title="Toggle Fullscreen (F)">Fullscreen (F)</button>
   </div>
 
@@ -430,6 +431,23 @@
       });
 
       fsBtn.addEventListener('click', toggleFullscreen);
+      document.getElementById('projSendExtBtn')?.addEventListener('click', async function () {
+        try {
+          if (typeof window.getScreenDetails === 'function') {
+            const details = await window.getScreenDetails();
+            const ext = Array.from(details.screens || []).find(function (s) { return !s.isPrimary; });
+            if (ext) {
+              try {
+                window.moveTo(ext.availLeft ?? ext.left ?? 0, ext.availTop ?? ext.top ?? 0);
+                window.resizeTo(ext.availWidth ?? ext.width ?? 1920, ext.availHeight ?? ext.height ?? 1080);
+              } catch (_) {}
+              await document.documentElement.requestFullscreen({ screen: ext });
+              return;
+            }
+          }
+        } catch (_) {}
+        toggleFullscreen();
+      });
       document.addEventListener('keydown', function (e) {
         const tag = (e.target && e.target.tagName) || '';
         if (tag === 'SELECT') return;

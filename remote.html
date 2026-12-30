@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Mobile Remote Control — Worship Lyrics Studio</title>
+  <title>Mobile Remote — SANCTUARY 2.0</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
     body {
-      background: #090b10;
-      color: #f8fafc;
+      background: radial-gradient(900px 420px at 50% -10%, rgba(212, 175, 55, 0.12), transparent 60%), #07090f;
+      color: #f5f3ee;
       font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
       padding-bottom: 28px;
     }
@@ -23,26 +23,41 @@
     }
 
     .remote-card {
-      background: #131722;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(165deg, #141a2b 0%, #0e1320 100%);
+      border: 1px solid rgba(212, 175, 55, 0.18);
       border-radius: 16px;
       padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
 
     .remote-tap-btn {
-      min-height: 58px;
+      min-height: 62px;
       font-size: 1.05rem;
       font-weight: 700;
       border-radius: 14px;
     }
 
     .remote-slide-preview {
-      background: #05070b;
-      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: #06080e;
+      border: 1px solid rgba(212, 175, 55, 0.35);
       border-radius: 12px;
       padding: 12px 14px;
       white-space: pre-line;
       font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
+    }
+    .btn-warning {
+      background: linear-gradient(135deg, #e9cc6b, #d4af37) !important;
+      border-color: #d4af37 !important;
+      color: #0b0d13 !important;
+    }
+    .form-select {
+      background-color: #080b13;
+      color: #f5f3ee;
+      border-color: rgba(212, 175, 55, 0.25);
+      padding-right: 2.2rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
     }
   </style>
 </head>
@@ -53,7 +68,7 @@
       <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
         <div class="d-flex align-items-center gap-2 min-w-0">
           <img src="assets/icons/logo.svg" alt="Logo" style="width:28px;height:28px;border-radius:8px;">
-          <div class="fw-bold text-truncate">Worship Remote Control</div>
+          <div class="fw-bold text-truncate">SANCTUARY 2.0 Remote</div>
         </div>
         <span id="remoteConnPill" class="badge text-bg-secondary">Checking...</span>
       </div>
@@ -110,14 +125,17 @@
           NEXT<i class="bi bi-arrow-right ms-1"></i>
         </button>
       </div>
-      <div class="col-4">
+      <div class="col-3">
         <button id="remBlankBtn" class="btn btn-outline-danger w-100 py-2 fw-semibold" type="button">Blank</button>
       </div>
-      <div class="col-4">
+      <div class="col-3">
+        <button id="remBlackoutBtn" class="btn btn-dark border border-danger text-danger w-100 py-2 fw-semibold" type="button">Black</button>
+      </div>
+      <div class="col-3">
         <button id="remClearBtn" class="btn btn-outline-info w-100 py-2 fw-semibold" type="button">Clear</button>
       </div>
-      <div class="col-4">
-        <button id="remRestoreBtn" class="btn btn-success w-100 py-2 fw-semibold" type="button">Restore</button>
+      <div class="col-3">
+        <button id="remRestoreBtn" class="btn btn-success w-100 py-2 fw-semibold" type="button">Live</button>
       </div>
     </div>
 
@@ -250,6 +268,7 @@
       document.getElementById('remPrevBtn').addEventListener('click', function () { sendCmd('prevSlide'); });
       document.getElementById('remNextBtn').addEventListener('click', function () { sendCmd('nextSlide'); });
       document.getElementById('remBlankBtn').addEventListener('click', function () { sendCmd('blank'); });
+      document.getElementById('remBlackoutBtn').addEventListener('click', function () { sendCmd('blank'); });
       document.getElementById('remClearBtn').addEventListener('click', function () { sendCmd('clear'); });
       document.getElementById('remRestoreBtn').addEventListener('click', function () { sendCmd('restore'); });
       document.getElementById('remGoSongBtn').addEventListener('click', function () {

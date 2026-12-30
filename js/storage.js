@@ -331,6 +331,8 @@
       author: String(raw.author || ''),
       language: ['tamil', 'tanglish', 'bilingual'].includes(raw.language) ? raw.language : 'bilingual',
       category: raw.category || 'Worship',
+      favorite: Boolean(raw.favorite),
+      tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).trim()).filter(Boolean) : [],
       autoRepeatChorus: Boolean(raw.autoRepeatChorus),
       updatedAt: raw.updatedAt || new Date().toISOString(),
       formatting: Object.assign(

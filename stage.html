@@ -3,21 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stage Confidence Monitor — Worship Lyrics Studio</title>
+  <title>Stage Confidence Monitor — SANCTUARY 2.0</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --stage-bg: #06070a;
-      --stage-panel: #10131a;
-      --stage-panel-next: #0c0f15;
-      --stage-border: rgba(255, 255, 255, 0.12);
-      --stage-gold: #facc15;
-      --stage-cyan: #38bdf8;
-      --stage-muted: #94a3b8;
+      --stage-bg: #07090f;
+      --stage-panel: #101522;
+      --stage-panel-next: #0c101b;
+      --stage-border: rgba(212, 175, 55, 0.22);
+      --stage-gold: #e9cc6b;
+      --stage-cyan: #c4b5fd;
+      --stage-muted: #98a2b3;
+      --stage-text: #f5f3ee;
+      --stage-scale: 1;
     }
+    body.stage-theme-hc {
+      --stage-bg: #000000;
+      --stage-panel: #000000;
+      --stage-panel-next: #050505;
+      --stage-border: rgba(255, 255, 255, 0.45);
+      --stage-gold: #ffff00;
+      --stage-cyan: #ffffff;
+      --stage-text: #ffffff;
+    }
+    body.stage-theme-amber {
+      --stage-bg: #0b0703;
+      --stage-panel: #140d06;
+      --stage-panel-next: #100a04;
+      --stage-border: rgba(245, 158, 11, 0.35);
+      --stage-gold: #fbbf24;
+      --stage-cyan: #fde68a;
+      --stage-text: #fffbeb;
+    }
+    .stage-ctrl-btn {
+      background: rgba(255,255,255,0.06);
+      color: var(--stage-text);
+      border: 1px solid var(--stage-border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stage-ctrl-btn:hover { background: rgba(212,175,55,0.2); border-color: var(--stage-gold); }
+    .stage-current-body { font-size: calc(100% * var(--stage-scale)); }
 
     * {
       box-sizing: border-box;
@@ -167,17 +199,17 @@
 
     .stage-current-primary {
       font-family: 'Noto Sans Tamil', 'Inter', sans-serif;
-      font-size: clamp(28px, 3.6vw, 56px);
+      font-size: calc(clamp(28px, 3.6vw, 56px) * var(--stage-scale));
       font-weight: 800;
       line-height: 1.38;
-      color: #ffffff;
+      color: var(--stage-text);
       white-space: pre-line;
       word-break: break-word;
     }
 
     .stage-current-secondary {
       font-family: 'Noto Serif', 'Inter', sans-serif;
-      font-size: clamp(22px, 2.7vw, 42px);
+      font-size: calc(clamp(22px, 2.7vw, 42px) * var(--stage-scale));
       font-weight: 700;
       line-height: 1.35;
       color: var(--stage-gold);
@@ -298,6 +330,9 @@
         <span id="stageProjectorAlertPill" class="stage-pill" style="display:none;"></span>
         <span id="stageCountdownPill" class="stage-pill countdown" style="display:none;">05:00</span>
         <span id="stageWallClock" class="stage-pill">00:00:00</span>
+        <button id="stageFontDecBtn" class="stage-ctrl-btn" type="button" title="Smaller text">A−</button>
+        <button id="stageFontIncBtn" class="stage-ctrl-btn" type="button" title="Larger text">A+</button>
+        <button id="stageThemeBtn" class="stage-ctrl-btn" type="button" title="Switch Stage Contrast Theme">Theme</button>
       </div>
     </header>
 
@@ -484,6 +519,36 @@
       global.WLS.LiveSync.subscribe(renderStage);
       renderStage(initialState);
       setInterval(renderClockAndTimer, 250);
+
+      // Stage Font Scale & Contrast Theme Controls (persisted locally)
+      let stageScale = parseFloat(localStorage.getItem('s2_stage_scale') || '1') || 1;
+      const themes = ['', 'stage-theme-hc', 'stage-theme-amber'];
+      const themeNames = ['Gold', 'High Contrast', 'Amber'];
+      let themeIdx = Math.max(0, themes.indexOf(localStorage.getItem('s2_stage_theme') || ''));
+
+      function applyStagePrefs() {
+        document.documentElement.style.setProperty('--stage-scale', String(stageScale));
+        themes.forEach((cls) => { if (cls) document.body.classList.remove(cls); });
+        if (themes[themeIdx]) document.body.classList.add(themes[themeIdx]);
+        const tb = document.getElementById('stageThemeBtn');
+        if (tb) tb.textContent = themeNames[themeIdx];
+      }
+      applyStagePrefs();
+      document.getElementById('stageFontIncBtn')?.addEventListener('click', () => {
+        stageScale = Math.min(1.5, Math.round((stageScale + 0.1) * 10) / 10);
+        localStorage.setItem('s2_stage_scale', String(stageScale));
+        applyStagePrefs();
+      });
+      document.getElementById('stageFontDecBtn')?.addEventListener('click', () => {
+        stageScale = Math.max(0.7, Math.round((stageScale - 0.1) * 10) / 10);
+        localStorage.setItem('s2_stage_scale', String(stageScale));
+        applyStagePrefs();
+      });
+      document.getElementById('stageThemeBtn')?.addEventListener('click', () => {
+        themeIdx = (themeIdx + 1) % themes.length;
+        localStorage.setItem('s2_stage_theme', themes[themeIdx]);
+        applyStagePrefs();
+      });
     })(window);
   </script>
 </body>

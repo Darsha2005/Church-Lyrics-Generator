@@ -48,17 +48,22 @@
       const dashTanglishSpec = document.getElementById('dashTanglishSpec');
       const dashResSpec = document.getElementById('dashResolutionSpec');
 
-      if (welcomeTitle) welcomeTitle.textContent = `Welcome to ${settings.churchName || 'Worship Lyrics Studio'}`;
+      if (welcomeTitle) welcomeTitle.textContent = settings.churchName || 'Grace Sanctuary';
       if (dashLogo) dashLogo.src = settings.logo || 'assets/icons/logo.svg';
       if (dashTamilSpec) dashTamilSpec.textContent = `Latha • ${settings.tamilFontSize}px Bold`;
       if (dashTanglishSpec) dashTanglishSpec.textContent = `Amasis MT • ${settings.tanglishFontSize}px Bold`;
       if (dashResSpec) dashResSpec.textContent = `16:9 • ${settings.resolution.replace('x', '×')}`;
 
+      const deckNameEl = document.getElementById('dashActiveDeckName');
+      const deckMetaEl = document.getElementById('dashActiveDeckMeta');
+      const activeSlides = activeProj ? WLS.Formatter.buildProjectSlides(activeProj, state).length : 0;
+      if (deckNameEl) deckNameEl.textContent = activeProj ? activeProj.name : 'No active deck';
+      if (deckMetaEl) deckMetaEl.textContent = activeProj ? `${activeProj.songIds.length} songs • ${activeSlides} slides ready` : 'Create a presentation deck in Songs → Projects';
+
       // KPIs
       const tamilCount = songs.filter((s) => s.language === 'tamil').length;
       const tanglishCount = songs.filter((s) => s.language === 'tanglish').length;
       const bilingualCount = songs.filter((s) => s.language === 'bilingual').length;
-      const activeSlides = activeProj ? WLS.Formatter.buildProjectSlides(activeProj, state).length : 0;
 
       document.getElementById('statTotalSongs').textContent = songs.length;
       document.getElementById('statSongsSub').textContent = `${tamilCount + bilingualCount} Tamil • ${tanglishCount + bilingualCount} Tanglish`;
@@ -71,6 +76,7 @@
       this.renderRecentSongs(songs);
       this.renderRecentProjects(projects, state);
       this.renderCharts(tamilCount, tanglishCount, bilingualCount, projects, state);
+      WLS.SanctuaryStudio?.renderDashboardEnhancements();
     },
 
     renderRecentSongs(songs) {
@@ -194,8 +200,8 @@
             datasets: [
               {
                 data: [bilingualCount, tamilCount, tanglishCount],
-                backgroundColor: ['#a855f7', '#14b8a6', '#6366f1'],
-                borderColor: '#131722',
+                backgroundColor: ['#8b5cf6', '#2dd4bf', '#d4af37'],
+                borderColor: '#101522',
                 borderWidth: 3
               }
             ]
@@ -228,8 +234,8 @@
               {
                 label: '16:9 Slides',
                 data: slideCounts,
-                backgroundColor: 'rgba(99, 102, 241, 0.78)',
-                borderColor: '#818cf8',
+                backgroundColor: 'rgba(212, 175, 55, 0.72)',
+                borderColor: '#e9cc6b',
                 borderWidth: 1,
                 borderRadius: 8
               }

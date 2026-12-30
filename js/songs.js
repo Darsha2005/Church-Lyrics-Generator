@@ -13,6 +13,7 @@
       searchMode: 'all', // 'all' | 'title'
       language: 'all',
       category: 'all',
+      favoriteOnly: false,
       sort: 'recent'
     },
 
@@ -65,6 +66,16 @@
       exportBtn?.addEventListener('click', () => this.exportSongsJson());
       importBtn?.addEventListener('click', () => importInput?.click());
       importInput?.addEventListener('change', (e) => this.handleImportFile(e));
+
+      const favBtn = document.getElementById('songFavFilterBtn');
+      favBtn?.addEventListener('click', () => {
+        this.filters.favoriteOnly = !this.filters.favoriteOnly;
+        favBtn.classList.toggle('active', this.filters.favoriteOnly);
+        favBtn.innerHTML = this.filters.favoriteOnly
+          ? '<i class="bi bi-star-fill"></i> Fav'
+          : '<i class="bi bi-star"></i> Fav';
+        this.render();
+      });
     },
 
     handleNewSong() {
@@ -81,29 +92,33 @@
 
     getFilteredSongs() {
       const songs = WLS.Storage.getSongs().slice();
-      const { query, searchMode, language, category, sort } = this.filters;
+      const { query, searchMode, language, category, favoriteOnly, sort } = this.filters;
 
       const filtered = songs.filter((song) => {
         if (language !== 'all' && song.language !== language) return false;
         if (category !== 'all' && song.category !== category) return false;
+        if (favoriteOnly && !song.favorite) return false;
 
         if (query) {
           const titleMatch = song.title.toLowerCase().includes(query);
           if (searchMode === 'title') return titleMatch;
 
           const authorMatch = (song.author || '').toLowerCase().includes(query);
+          const tagsMatch = (song.tags || []).some((t) => String(t).toLowerCase().includes(query));
           const lyricsMatch = (song.stanzas || []).some(
             (st) =>
               (st.tamil || '').toLowerCase().includes(query) ||
               (st.tanglish || '').toLowerCase().includes(query)
           );
-          return titleMatch || authorMatch || lyricsMatch;
+          return titleMatch || authorMatch || tagsMatch || lyricsMatch;
         }
         return true;
       });
 
       if (sort === 'title') {
         filtered.sort((a, b) => a.title.localeCompare(b.title));
+      } else if (sort === 'favorites') {
+        filtered.sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || new Date(b.updatedAt) - new Date(a.updatedAt));
       } else {
         filtered.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
       }
@@ -160,6 +175,11 @@
             song.language === 'tanglish' ? 'tanglish' : 'tamil'
           ).length;
 
+          const chordMeta = WLS.ChordManager?.chordMap?.[song.id] || WLS.ChordManager?.chords?.[song.id] || null;
+          const chordBadges = chordMeta
+            ? `${chordMeta.key ? `<span class="badge text-bg-dark border border-warning border-opacity-25 text-warning font-monospace">${WLS.escapeHtml(chordMeta.key)}</span>` : ''}${chordMeta.bpm ? `<span class="badge text-bg-dark border border-secondary-subtle text-secondary font-monospace">${WLS.escapeHtml(chordMeta.bpm)} BPM</span>` : ''}`
+            : '';
+
           return `
             <div class="col-md-6 col-xl-4">
               <div class="wls-song-card" data-song-id="${song.id}">
@@ -169,9 +189,13 @@
                     <div class="d-flex flex-wrap align-items-center gap-1">
                       <span class="badge ${langBadgeClass}">${langLabel}</span>
                       <span class="badge text-bg-dark border border-secondary-subtle">${WLS.escapeHtml(song.category)}</span>
-                      <span class="small text-secondary ms-1">${stanzaCount} stanzas • ${slideCount} slides</span>
+                      ${chordBadges}
+                      <span class="small text-secondary ms-1">${stanzaCount} stz • ${slideCount} sld</span>
                     </div>
                   </div>
+                  <button class="s2-fav-btn song-fav-toggle-btn ${song.favorite ? 'is-fav' : ''}" data-id="${song.id}" type="button" title="${song.favorite ? 'Remove from Favourites' : 'Add to Favourites'}" aria-label="Toggle Favourite">
+                    <i class="bi ${song.favorite ? 'bi-star-fill' : 'bi-star'}"></i>
+                  </button>
                 </div>
 
                 <div class="wls-song-snippet flex-grow-1 mb-3">${WLS.escapeHtml(snippet)}</div>
@@ -204,6 +228,18 @@
         .join('');
 
       // Attach card button handlers
+      container.querySelectorAll('.song-fav-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const song = WLS.Storage.getSongById(btn.dataset.id);
+          if (!song) return;
+          const next = !song.favorite;
+          WLS.Storage.updateSong(song.id, { favorite: next });
+          WLS.refreshAll();
+          WLS.toast(next ? `Starred "${song.title}".` : `Removed "${song.title}" from favourites.`, 'info');
+        });
+      });
+
       container.querySelectorAll('.song-edit-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           WLS.Editor.loadSong(btn.dataset.id);

@@ -1,83 +1,45 @@
-# Worship Lyrics Studio — Professional Church Presentation & Management System
+# SANCTUARY 2.0 — Worship Presentation & Bible Studio
 
-A static, GitHub Pages–ready Tamil, Tanglish, and English church worship presentation & sanctuary management suite built with **HTML5, CSS3, Vanilla JavaScript, Bootstrap 5, IndexedDB, BroadcastChannel, and PWA Service Worker**.
+A streamlined, commercial-grade **Tamil, Tanglish & English** church worship presentation and scripture studio.
 
 - **GitHub Repository:** `https://github.com/Darsha2005/Church-Lyrics-Generator`
-- **GitHub Pages Subpath Ready:** Deploys directly under `/Church-Lyrics-Generator/` using relative paths and `.nojekyll`.
+- **GitHub Pages Ready:** Pure static HTML5 / CSS3 / Vanilla JS with relative paths.
 
 ---
 
-## Modules & Features
+## Clean 7-Workspace Architecture
 
-### Core & Live Presentation Suite
-- **Dashboard (`#view-dashboard`)**: Studio telemetry, active project status, and quick shortcuts.
-- **Song Library (`#view-songs`) & Lyrics Editor (`#view-editor`)**: Bilingual Tamil & Tanglish stanza management with live 16:9 previews.
-- **Lyrics Generator (`#view-generator`)**: Smart 2-line yellow preview (`1W–4W + 2Y`), `4→2+2`, Sample PPTX style cloner, `.pptx` export, and Undo/Redo draft persistence.
-- **Presentation Studio (`#view-presentation`) & PowerPoint Library (`#view-pptx`)**: Fullscreen deck, PDF/PPTX export, imported `.pptx` viewer.
-- **Live Presentation (`#view-live-control`)**: Instant slide projection, **Prev/Next Song & Slide**, **Blank (`B`)**, **Clear (`C`)**, **Restore (`R`)**, service queue banner, and live previews.
-- **Dual Screen & Stage (`#view-dual-screen`)**: One-click tab launchers for **Audience Projector (`projector.html`)** & **Stage Confidence Monitor (`stage.html`)**, live previews, and window connection tracking.
-- **Countdown Timer (`#view-countdown`)**: Epoch-synchronized `05:00` countdown across Operator, Projector & Stage Monitor with Start/Pause/Resume/Reset and `00:00` visual completion alert.
-- **Announcements (`#view-announcements`) & Bible Verse Generator (`#view-bible`)**: Persistent IndexedDB storage, 16:9 slides, strict verified manual scripture entry, and live projection.
-- **Projects & Backups (`#view-projects`) & Church Settings (`#view-settings`)**: Full JSON backup export/import covering Songs, Projects, Settings, Services, Chords, and Backgrounds.
+1. **Dashboard** — Minimal studio home with active deck continue strip, recent songs, recent presentations, Bible shortcut, upcoming service, favourites, and activity log.
+2. **Songs** (`Library` | `Chords` | `PowerPoint` | `Projects & Backups`) — Search Tamil/Tanglish/title, favourites, chord key/BPM badges, duplicate detection, bulk TXT/CSV/JSON import & export, chord transpose, and `.pptx` library.
+3. **Lyrics Editor** (`Editor & Preview` | `Slide Generator`) — Bilingual Tamil & Tanglish editor preserving `Latha Bold` 40px / `Amasis MT Pro Bold` 48px / `1.5` spacing / `4→2+2`, 5 built-in presets + custom preset save/rename/delete, Undo/Redo, and 16:9 preview toolbar (Zoom, Fit, Safe-Area, Crosshair, Fullscreen).
+4. **Bible Studio** (`Tamil & NLT Reader` | `Quick Verse Slides`) — Full **66-book OT/NT canon** with authentic Tamil book names (`ஆதியாகமம்` – `வெளிப்படுத்தின விசேஷம்`), parallel Tamil & NLT comparison, bookmarks, favourites, highlights, personal notes, reading plans, and live projector sync. **Copyright-safe:** NLT is never scraped or bundled; configure an authorized API key (`api.nlt.to`) or import legally licensed JSON in `Bible Studio → Providers`.
+5. **Live Presentation** (`Console` | `Service Order` | `Dual Screen` | `Countdown` | `Announcements` | `OBS Overlay` | `Mobile Remote` | `Full Deck`) — Synchronized operator console, Audience Projector (`projector.html`), Stage Confidence Monitor (`stage.html` with `A−/A+` & contrast themes), transparent OBS Browser Source (`overlay.html`), and mobile remote (`remote.html`).
+6. **Media Library** — 7 original built-in SVG worship backgrounds + custom JPG/PNG/WEBP/MP4/WebM uploads stored in IndexedDB with brightness/contrast/blur/scrim controls.
+7. **Settings** — 5 refined themes (*Sanctuary Gold*, *Obsidian Gold*, *Royal Violet*, *Warm Sanctuary*, *Minimal Slate*), branding, typography & slide formatting rules, and full JSON backup/restore.
 
-### Five Worship Management Upgrades
-
-1. **Smart Service Planner (`#view-service-planner`, `js/service-planner.js`)**
-   - Create, edit, duplicate, and delete Sunday & special worship services in IndexedDB (`WLS_Master_DB` → `service_plans` & `service_templates`).
-   - Built-in templates (*Sunday Worship Service*, *Youth Meeting*, *Prayer Meeting*, *Special Worship*, *Christmas Service*, *Easter Service*, *Church Anniversary*) + save custom templates.
-   - Drag-and-drop service order builder supporting Songs, Bible Verses, Announcements, Countdowns, Sermon Slides, PowerPoint Decks, and Media.
-   - **`START SERVICE`** compiles all service items into a linear operator queue in Live Presentation and pushes slides synchronously across Projector, Stage Monitor, OBS Overlay & Remote.
-
-2. **Worship Team Chord Manager (`#view-chords`, `js/chord-manager.js`)**
-   - Stores musical metadata (`key`, `originalKey`, `bpm`, `timeSig`, `capo`, `category`, `artist`, optional English lyrics) and section chord charts per song in IndexedDB without ever modifying original song lyrics.
-   - Chromatic transposition engine (`-1` / `+1` or target key) supporting sharps, flats, minor, 7th, maj7, sus, dim, aug, and **slash chords (`G/B`, `D/F#`)**.
-   - Stage Monitor options: **Lyrics Only**, **Chords + Lyrics**, or **Chords Only**.
-
-3. **Motion Background Studio (`#view-backgrounds`, `js/background-studio.js`)**
-   - Upload **JPG, PNG, WEBP, MP4, and WebM** backgrounds into IndexedDB with storage usage meter (`navigator.storage.estimate()`).
-   - Organize across 9 categories, assign default or per-song backgrounds, and customize **Brightness, Contrast, Blur, Opacity, Dark Overlay, Gradient Overlay, Text Shadow, Alignment, Position, and Scaling**.
-   - Looping muted video backgrounds run persistently inside `projector.html` without interrupting slide navigation.
-
-4. **OBS Livestream Overlay (`#view-obs-overlay`, `overlay.html`, `js/obs-overlay.js`)**
-   - Dedicated transparent HTML overlay (`./overlay.html`) compatible with **1920×1080** and **1280×720** OBS Browser Sources (no navbars, no scrollbars).
-   - Supports *Tamil + Tanglish Lyrics*, *Lyrics Only*, *Bible Verse Lower Third*, *Song Title Overlay*, *Announcement Overlay*, and *Custom Lower Third*, with live Show/Hide/Reset & simulated checkerboard preview.
-
-5. **Mobile Remote Control & QR Pairing (`#view-mobile-remote`, `remote.html`, `js/mobile-remote.js`)**
-   - Touch-optimized mobile controller (`./remote.html`) with large **PREV / NEXT / Blank / Clear / Restore**, Countdown controls, Song Switcher, Service Item Navigation, and QR pairing code.
-   - Includes a real WebSocket adapter (`WLS.LiveSync.connectExternalBackend`) alongside same-browser `BroadcastChannel` + `localStorage` sync.
+### Productivity Shortcuts
+- **`⌘K` / `Ctrl+K`**: Global Command Palette (jump to any workspace, tool, song, theme, or action)
+- **`?`**: Keyboard Shortcuts modal (`←`/`→`/`Space`, `B` Blank, `C` Clear, `R` Restore, `F` Fullscreen)
+- **Collapsible Sidebar**: Toggle icon-rail mode from the header
 
 ---
 
-## OBS Setup Instructions
-
-1. Open **Worship Lyrics Studio** (`index.html`) and click **OBS Stream Overlay** in the sidebar.
-2. Click **Copy OBS URL** (for GitHub Pages: `https://Darsha2005.github.io/Church-Lyrics-Generator/overlay.html`).
-3. In **OBS Studio**: click **Sources → + → Browser**, set dimensions to `1920 × 1080` (or `1280 × 720`), paste the URL, and ensure no custom opaque background CSS is added.
-4. Keep OBS on the same computer/browser runtime or connect your own external WebSocket relay server for separate broadcast machines.
+## Removed Redundant Sections (Redesign Audit)
+- Cluttered 22-item top-level sidebar replaced by **7 focused workspaces** with contextual underline sub-navigation.
+- Removed standalone **AI Assistant** (`js/ai-assistant.js`), **Worship Analytics** (`js/worship-analytics.js`), and **Team & Roles** (`js/team-manager.js`) pages. (Built-in offline Tamil → Tanglish transliteration remains inside **Lyrics Editor**.)
+- Removed oversized Dashboard KPI cards and duplicate charts.
 
 ---
 
-## Mobile Remote Setup & Synchronization Limitation
+## Running Locally
 
-1. Click **Mobile Remote** in the sidebar to view your Pairing Code & QR Code, or click **Open Remote Tab**.
-2. Open `remote.html?pair=<CODE>` on another tab in the same browser — transport controls immediately drive Operator, Projector, Stage Monitor & OBS Overlay.
-
-> **Honest Cross-Device Architecture Limitation:**
-> Because **GitHub Pages** hosts purely static files with no persistent WebSocket server or backend database, `BroadcastChannel` and `localStorage` synchronize windows/tabs strictly **within the same browser on the same device**.
->
-> Connecting a physical phone or tablet on a different browser/network requires hosting a lightweight `ws://`/`wss://` WebSocket relay backend and connecting both Operator and `remote.html` via the **External Cross-Device WebSocket Relay** input. The UI never simulates or fakes a remote connection when no WebSocket server is connected.
-
----
-
-## Running Locally & Deploying to GitHub Pages
-
-### Local Run
 ```bash
-python3 -m http.server 8095 --directory .
-# Open http://localhost:8095
+python3 -m http.server 8098 --directory .
+# Open http://localhost:8098
 ```
 
-### Publish to GitHub Pages (`Darsha2005/Church-Lyrics-Generator`)
-1. Ensure `.nojekyll`, `manifest.json`, `sw.js`, `index.html`, `projector.html`, `stage.html`, `overlay.html`, `remote.html`, `css/`, `js/`, `assets/`, and `README.md` are committed cleanly to `main`.
-2. In GitHub **Settings → Pages**, set **Source** to `Deploy from a branch`, Branch `main`, Folder `/ (root)`.
-3. Visit `https://Darsha2005.github.io/Church-Lyrics-Generator/`.
+## External Integrations & Honest Limitations
+- **NLT / Tamil Bible:** Configure authorized API credentials or import licensed JSON in **Bible Studio → Providers**. See `.env.example`.
+- **OBS Overlay:** Add **Sources → Browser** in OBS pointing to `overlay.html` (`1920×1080` or `1280×720`, transparent background).
+- **Mobile Remote:** Static hosting syncs tabs/windows in the **same browser on the same device** via `BroadcastChannel` + `localStorage`. Separate-device phone control requires connecting a `ws://`/`wss://` WebSocket relay server.
+- **Data Preservation:** All existing `localStorage` (`wls_studio_state_v1`) and IndexedDB (`WLS_Master_DB`) data remain fully preserved. A safety git branch (`backup-before-redesign-v3`) points to the pre-redesign commit.

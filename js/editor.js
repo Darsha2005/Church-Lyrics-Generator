@@ -173,9 +173,10 @@
       // Professional style presets: built-in looks plus user-saved formatting profiles.
       const builtInStyles = {
         classic: { textColor: '#FFFFFF', bgMode: 'black', bgValue: '#000000', tamilFontSize: 40, tanglishFontSize: 48, lineSpacing: 1.5, letterSpacing: 0, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
-        gold: { textColor: '#FDE68A', bgMode: 'assets/images/bg-midnight-aurora.svg', bgValue: 'assets/images/bg-midnight-aurora.svg', tamilFontSize: 42, tanglishFontSize: 48, lineSpacing: 1.55, letterSpacing: 0.3, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
-        calm: { textColor: '#FFF7E6', bgMode: 'assets/images/bg-warm-sanctuary.svg', bgValue: 'assets/images/bg-warm-sanctuary.svg', tamilFontSize: 40, tanglishFontSize: 46, lineSpacing: 1.6, letterSpacing: 0, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
-        modern: { textColor: '#FFFFFF', bgMode: 'assets/images/bg-deep-cosmos.svg', bgValue: 'assets/images/bg-deep-cosmos.svg', tamilFontSize: 42, tanglishFontSize: 46, lineSpacing: 1.45, letterSpacing: 0.2, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true }
+        gold: { textColor: '#F3D97E', bgMode: 'assets/images/bg-champagne-mist.svg', bgValue: 'assets/images/bg-champagne-mist.svg', tamilFontSize: 42, tanglishFontSize: 48, lineSpacing: 1.55, letterSpacing: 0.3, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
+        calm: { textColor: '#FFF7E6', bgMode: 'assets/images/bg-midnight-aurora.svg', bgValue: 'assets/images/bg-midnight-aurora.svg', tamilFontSize: 40, tanglishFontSize: 46, lineSpacing: 1.6, letterSpacing: 0, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
+        modern: { textColor: '#FFFFFF', bgMode: 'assets/images/bg-charcoal-silk.svg', bgValue: 'assets/images/bg-charcoal-silk.svg', tamilFontSize: 42, tanglishFontSize: 46, lineSpacing: 1.45, letterSpacing: 0.2, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
+        royal: { textColor: '#F5F3FF', bgMode: 'assets/images/bg-royal-violet.svg', bgValue: 'assets/images/bg-royal-violet.svg', tamilFontSize: 42, tanglishFontSize: 48, lineSpacing: 1.5, letterSpacing: 0.25, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true }
       };
       document.querySelectorAll('#fmtQuickPresets [data-style-preset]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -184,7 +185,7 @@
           this.patchFormatting(style);
           this.renderFormattingControls();
           this.renderPreview();
-          WLS.toast('Professional style applied.', 'success');
+          WLS.toast(`${btn.textContent.trim()} style applied.`, 'success');
         });
       });
       const presetStorageKey = 'wls_editor_style_presets_v1';
@@ -199,12 +200,39 @@
       };
       refreshStylePresetSelect();
       document.getElementById('fmtSavePresetBtn')?.addEventListener('click', () => {
-        const name = window.prompt('Name this style preset (e.g. Sunday Worship):');
-        if (!name || !name.trim()) return;
-        const presets = readStylePresets();
-        presets[name.trim().slice(0, 40)] = WLS.clone(this.getCurrentSong()?.formatting || {});
-        try { localStorage.setItem(presetStorageKey, JSON.stringify(presets)); refreshStylePresetSelect(); document.getElementById('fmtSavedPresetSelect').value = name.trim().slice(0, 40); WLS.toast('Style preset saved on this device.', 'success'); }
-        catch (_) { WLS.toast('Could not save preset. Browser storage may be full.', 'error'); }
+        WLS.promptDialog('Save Style Preset', 'Preset Name (e.g. Sunday Gold)', '', (raw) => {
+          const key = raw.trim().slice(0, 40);
+          if (!key) return;
+          const presets = readStylePresets();
+          presets[key] = WLS.clone(this.getCurrentSong()?.formatting || {});
+          try {
+            localStorage.setItem(presetStorageKey, JSON.stringify(presets));
+            refreshStylePresetSelect();
+            const sel = document.getElementById('fmtSavedPresetSelect');
+            if (sel) sel.value = key;
+            WLS.toast(`Saved preset "${key}".`, 'success');
+            WLS.SanctuaryStudio?.logActivity('Saved Style Preset', key, 'bi-palette2');
+          } catch (_) {
+            WLS.toast('Could not save preset. Browser storage may be full.', 'danger');
+          }
+        });
+      });
+      document.getElementById('fmtRenamePresetBtn')?.addEventListener('click', () => {
+        const select = document.getElementById('fmtSavedPresetSelect');
+        const oldName = select?.value;
+        if (!oldName) { WLS.toast('Select a saved preset first.', 'info'); return; }
+        WLS.promptDialog('Rename Style Preset', 'New Preset Name', oldName, (raw) => {
+          const newName = raw.trim().slice(0, 40);
+          if (!newName || newName === oldName) return;
+          const presets = readStylePresets();
+          if (!presets[oldName]) return;
+          presets[newName] = presets[oldName];
+          delete presets[oldName];
+          localStorage.setItem(presetStorageKey, JSON.stringify(presets));
+          refreshStylePresetSelect();
+          select.value = newName;
+          WLS.toast(`Renamed preset to "${newName}".`, 'success');
+        });
       });
       document.getElementById('fmtSavedPresetSelect')?.addEventListener('change', (e) => {
         const preset = readStylePresets()[e.target.value];
@@ -213,11 +241,16 @@
         WLS.toast('Saved style loaded.', 'success');
       });
       document.getElementById('fmtDeletePresetBtn')?.addEventListener('click', () => {
-        const select = document.getElementById('fmtSavedPresetSelect'); const name = select?.value;
+        const select = document.getElementById('fmtSavedPresetSelect');
+        const name = select?.value;
         if (!name) { WLS.toast('Select a saved preset first.', 'info'); return; }
-        const presets = readStylePresets(); delete presets[name];
-        localStorage.setItem(presetStorageKey, JSON.stringify(presets)); refreshStylePresetSelect();
-        WLS.toast('Saved preset deleted.', 'info');
+        WLS.confirmDialog('Delete Style Preset', `Delete saved preset "${name}"?`, () => {
+          const presets = readStylePresets();
+          delete presets[name];
+          localStorage.setItem(presetStorageKey, JSON.stringify(presets));
+          refreshStylePresetSelect();
+          WLS.toast(`Deleted preset "${name}".`, 'info');
+        });
       });
 
       document.getElementById('fmtTamilFont')?.addEventListener('change', (e) => {

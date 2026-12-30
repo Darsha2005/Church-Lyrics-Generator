@@ -1,10 +1,13 @@
 /* ==========================================================================
-   Worship Lyrics Studio — Responsive Styles (MacBook, Tablet & Mobile)
+   SANCTUARY 2.0 — Responsive Styles (Desktop, MacBook, Tablet & Mobile)
    ========================================================================== */
 
 @media (max-width: 1199.98px) {
   .wls-sticky-panel {
     position: static;
+  }
+  .s2-cmd-trigger .s2-cmd-label {
+    display: none;
   }
 }
 
@@ -15,7 +18,7 @@
     top: 0;
     bottom: 0;
     transform: translateX(-100%);
-    box-shadow: 20px 0 50px rgba(0, 0, 0, 0.7);
+    box-shadow: 24px 0 60px rgba(0, 0, 0, 0.78);
   }
 
   .wls-sidebar.open {
@@ -31,7 +34,7 @@
   }
 
   .wls-topbar {
-    padding: 0 1rem;
+    padding: 0 0.9rem;
   }
 
   .wls-setlist-scroll {
@@ -41,15 +44,16 @@
 
 @media (max-width: 767.98px) {
   .wls-hero-card {
-    padding: 1.1rem;
+    padding: 1.15rem;
+    border-radius: 16px;
   }
 
   .wls-stat-card {
-    padding: 0.85rem;
+    padding: 0.85rem 0.95rem;
   }
 
   .wls-stat-value {
-    font-size: 1.3rem;
+    font-size: 1.32rem;
   }
 
   .wls-save-badge span {
@@ -58,6 +62,14 @@
 
   .wls-filmstrip-grid {
     grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  }
+
+  .s2-cmd-trigger .s2-kbd {
+    display: none;
+  }
+
+  .s2-live-clock-chip {
+    display: none;
   }
 }
 

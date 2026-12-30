@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Worship Lyrics Studio — Offline PWA Service Worker (Relative GitHub Pages Safe)
+   SANCTUARY 2.0 — Offline PWA Service Worker (Cache v4)
    ========================================================================== */
 
-const CACHE_NAME = 'wls-studio-cache-v1';
+const CACHE_NAME = 'sanctuary-2-cache-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,11 +12,14 @@ const APP_SHELL = [
   './remote.html',
   './manifest.json',
   './css/style.css',
+  './css/sanctuary-theme.css',
   './css/responsive.css',
   './js/app-db.js',
   './js/storage.js',
   './js/live-sync.js',
   './js/app.js',
+  './js/sanctuary-studio.js',
+  './js/bible-studio.js',
   './assets/icons/logo.svg'
 ];
 
@@ -42,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (reqUrl.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-store' })
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();

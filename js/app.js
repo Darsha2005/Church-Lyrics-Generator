@@ -22,10 +22,11 @@
     'service-planner': { title: 'Smart Service Planner', subtitle: 'Build drag-and-drop service orders, templates & start live services' },
     chords: { title: 'Worship Team Chord Manager', subtitle: 'Chords above lyrics, chromatic transposition & stage chart modes' },
     backgrounds: { title: 'Motion Background Studio', subtitle: 'Image & video backgrounds with overlays & per-song assignment' },
-    'obs-overlay': { title: 'OBS Livestream Overlay', subtitle: 'Transparent browser source overlay & lower-third manager' },
-    'mobile-remote': { title: 'Mobile Remote Control', subtitle: 'QR pairing, mobile tap remote & external WebSocket adapter' },
-    projects: { title: 'Projects & Backups', subtitle: 'Manage presentation projects & full JSON/IndexedDB backups' },
-    settings: { title: 'Church Settings', subtitle: 'Branding, typography standards & presentation defaults' }
+    'obs-overlay': { title: 'Live Presentation', subtitle: 'OBS Broadcast Overlay' },
+    'mobile-remote': { title: 'Live Presentation', subtitle: 'Mobile Remote' },
+    'bible-studio': { title: 'Bible Studio', subtitle: 'Tamil & NLT parallel scripture' },
+    projects: { title: 'Songs', subtitle: 'Presentation Projects' },
+    settings: { title: 'Settings', subtitle: 'Appearance, typography, providers & backup' }
   };
 
   /* -------------------- Shared UI Helpers -------------------- */
@@ -526,6 +527,9 @@
     document.querySelectorAll('#mainNav .wls-nav-item').forEach((item) => {
       item.classList.toggle('active', item.dataset.view === viewName);
     });
+    if (WLS.SanctuaryStudio?.syncNavigationUI) {
+      WLS.SanctuaryStudio.syncNavigationUI(viewName);
+    }
 
     const meta = VIEW_META[viewName];
     document.getElementById('topbarTitle').textContent = meta.title;
@@ -579,6 +583,9 @@
       }
       if (viewName === 'mobile-remote' && WLS.MobileRemote) {
         WLS.MobileRemote.renderQR();
+      }
+      if (viewName === 'bible-studio' && WLS.BibleStudio) {
+        WLS.BibleStudio.render();
       }
       if (viewName === 'dashboard') {
         WLS.Dashboard.render();

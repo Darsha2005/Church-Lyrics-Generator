@@ -2561,10 +2561,104 @@
             ? `BLACKOUT • ${this.previewIndex + 1} / ${this.generatedSlides.length}`
             : `Slide ${this.previewIndex + 1} / ${this.generatedSlides.length}`;
         }
+        this.broadcastToLiveSync();
+      } else if (document.getElementById('view-generator')?.classList.contains('active') && this.generatedSlides.length) {
+        this.broadcastToLiveSync();
       }
 
       document.querySelectorAll('#genSlideThumbnails .wls-thumb-card').forEach((card) => {
         card.classList.toggle('active', Number(card.dataset.idx) === this.previewIndex);
+      });
+    },
+
+    toLiveSyncSlide(slide) {
+      if (!slide) return null;
+      const settings = WLS.Storage?.getSettings ? WLS.Storage.getSettings() : {};
+      const tpl = this.activeTemplateProfile;
+      const bg = tpl
+        ? (tpl.remixPreset === 'minimal_blackout' ? { type: 'color', value: '#000000' } : (slide.bg || tpl.background || { type: 'color', value: '#000000' }))
+        : (slide.bg || { type: 'color', value: '#000000' });
+      const bgMode = bg.type === 'image' ? 'custom-image' : 'custom-color';
+      const bgValue = bg.type === 'image' ? (bg.value || '') : (bg.value || '#000000');
+
+      const base = {
+        songTitle: slide.songTitle || 'Slide Generator',
+        sectionLabel: slide.sectionLabel || (slide.type === 'title' ? 'Title Slide' : 'Lyrics'),
+        bgMode,
+        bgValue,
+        textColor: (tpl && tpl.primaryColor) || '#FFFFFF',
+        alignment: (tpl && tpl.textAlign) || settings.alignment || 'center',
+        lineSpacing: (tpl && tpl.lineHeight) || settings.lineSpacing || 1.45,
+        fontWeight: '700',
+        textShadow: tpl ? tpl.addDropShadow !== false : true,
+        tamilFontSize: settings.tamilFontSize || 40,
+        tanglishFontSize: settings.tanglishFontSize || 48,
+        endWordText: slide.endWordText || '',
+        endWordColor: slide.endWordColor || '#FF3B30'
+      };
+
+      if (slide.type === 'title') {
+        return Object.assign(base, {
+          type: 'title',
+          titleText: slide.titleText || slide.songTitle || 'Title',
+          subtitleText: slide.subtitleText || ''
+        });
+      }
+      if (slide.type === 'bgm') {
+        return Object.assign(base, {
+          type: 'lyrics',
+          text: slide.text || 'BGM'
+        });
+      }
+      if (slide.type === 'projection') {
+        const lines = slide.lines || [];
+        const yCount = Math.min(lines.length, Math.max(0, Number(slide.yellowCount) || 0));
+        const whiteLines = yCount > 0 ? lines.slice(0, lines.length - yCount) : lines;
+        const yellowLines = yCount > 0 ? lines.slice(lines.length - yCount) : [];
+        return Object.assign(base, {
+          type: 'lyrics',
+          text: whiteLines.join('\n'),
+          nextCueText: yellowLines.join('\n'),
+          nextCueColor: slide.yellowColor || (tpl && tpl.cueColor) || this.rollYellowColor || '#FFC000'
+        });
+      }
+      if (slide.type === 'mirror') {
+        return Object.assign(base, {
+          type: 'lyrics',
+          text: (slide.tamilLines || []).join('\n'),
+          nextCueText: (slide.tanglishLines || []).join('\n'),
+          nextCueColor: '#FFFFFF'
+        });
+      }
+      // Strict 2 Tamil + 2 Tanglish pair
+      return Object.assign(base, {
+        type: 'lyrics',
+        text: (slide.tamilLines || []).join('\n'),
+        nextCueText: (slide.tanglishLines || []).join('\n'),
+        nextCueColor: '#FFFFFF'
+      });
+    },
+
+    broadcastToLiveSync() {
+      if (!WLS.LiveSync || !this.generatedSlides.length) return;
+      const settings = WLS.Storage?.getSettings ? WLS.Storage.getSettings() : {};
+      const cur = this.generatedSlides[this.previewIndex] || null;
+      const nxt = this.generatedSlides[this.previewIndex + 1] || null;
+      const liveCur = this.toLiveSyncSlide(cur);
+      const liveNxt = this.toLiveSyncSlide(nxt);
+      WLS.LiveSync.publishState({
+        contentKind: 'lyrics',
+        screenMode: this.isBlackout ? 'blank' : 'live',
+        currentSlide: liveCur,
+        nextSlide: liveNxt,
+        slideNumber: this.previewIndex + 1,
+        totalSlides: this.generatedSlides.length,
+        songTitle: (cur && cur.songTitle) || 'Slide Generator',
+        sectionLabel: (cur && (cur.sectionLabel || cur.type)) || 'Slide',
+        deckModeLabel: 'SLIDE GENERATOR',
+        churchName: settings.churchName || 'Grace Sanctuary',
+        churchLogo: settings.logo || 'assets/icons/logo.svg',
+        countdown: Object.assign({}, WLS.LiveSync.state?.countdown || {}, { showOnProjector: false })
       });
     },
 
@@ -3268,6 +3362,12 @@
       this.previewIndex = Math.max(0, Math.min(startIdx, this.generatedSlides.length - 1));
       this.isFullscreen = true;
       this.isBlackout = false;
+
+      // Also push directly to connected external monitor (projector.html)!
+      this.broadcastToLiveSync();
+      if (WLS.LiveSync && typeof WLS.LiveSync.openProjectorWindow === 'function') {
+        WLS.LiveSync.openProjectorWindow();
+      }
 
       const overlay = document.getElementById('genFullscreenOverlay');
       if (!overlay) return;

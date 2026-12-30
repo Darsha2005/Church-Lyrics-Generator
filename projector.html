@@ -121,6 +121,25 @@
       opacity: 1;
     }
 
+    /* Subtle corner chord pill (ChurchPrompter-style musician cue) */
+    #projChordCorner {
+      position: absolute;
+      top: 3.2%;
+      right: 3.2%;
+      z-index: 14;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(13px, 1.55vw, 24px);
+      font-weight: 700;
+      color: var(--proj-gold);
+      background: rgba(9, 10, 13, 0.72);
+      border: 1px solid rgba(214, 178, 110, 0.38);
+      border-radius: 8px;
+      padding: 6px 14px;
+      pointer-events: none;
+      transition: opacity 260ms ease;
+    }
+    #projChordCorner.is-hidden { opacity: 0; }
+
     /* Subtle lower-right song metadata tag (optional, worship-safe) */
     #projMetaBadge {
       position: absolute;
@@ -321,6 +340,7 @@
     <div id="projLayerA" class="proj-slide-layer wls-slide-content is-active"></div>
     <div id="projLayerB" class="proj-slide-layer wls-slide-content"></div>
     <div class="proj-vignette"></div>
+    <div id="projChordCorner" class="is-hidden"></div>
     <div id="projMetaBadge" class="is-hidden"></div>
     <div id="projectorLowerThird" style="display: none;"></div>
     <div id="projBlackoutCurtain"></div>
@@ -525,6 +545,16 @@
         // Background sync
         const activeBg = state.currentBackground || state.currentSlide?.motionBg || null;
         syncPersistentMotionBackground(activeBg, state.screenMode);
+
+        // Subtle corner chord cue (from Live Prompter)
+        const chordEl = document.getElementById('projChordCorner');
+        if (chordEl) {
+          const chordTxt = !isBlack && state.screenMode === 'live' && state.currentSlide?.chordCorner
+            ? String(state.currentSlide.chordCorner).trim()
+            : '';
+          chordEl.textContent = chordTxt;
+          chordEl.classList.toggle('is-hidden', !chordTxt);
+        }
 
         // Subtle corner metadata (worship-safe, hidden on title/blackout/clear)
         if (metaEl) {

@@ -14,7 +14,8 @@
     presentation: { title: 'Presentation Studio', subtitle: '16:9 widescreen slide deck, fullscreen & exports' },
     pptx: { title: 'PowerPoint Library', subtitle: 'Import, store & present original .pptx decks in fullscreen' },
     generator: { title: 'Lyrics Generator & Formatter', subtitle: '4→2+2 & keep-3s projection formatter + multi-method slide builder' },
-    'live-control': { title: 'Live Lyrics Control', subtitle: 'Operator console synchronized with Projector & Stage Monitor' },
+    'live-control': { title: 'Live Presentation', subtitle: 'Operator console synchronized with Projector & Stage Monitor' },
+    prompter: { title: 'Live Presentation', subtitle: 'Instant ChurchPrompter-style live projection' },
     'dual-screen': { title: 'Dual Screen & Stage Sync', subtitle: 'Manage Projector Display & Stage Confidence Monitor windows' },
     countdown: { title: 'Pre-Service Countdown Timer', subtitle: 'Synchronized 05:00 countdown for Congregation & Stage' },
     announcements: { title: 'Church Announcements', subtitle: '16:9 event slides, service timings & notices saved in IndexedDB' },
@@ -586,6 +587,10 @@
       }
       if (viewName === 'bible-studio' && WLS.BibleStudio) {
         WLS.BibleStudio.render();
+      }
+      if (viewName === 'prompter' && WLS.ChurchPrompter) {
+        WLS.ChurchPrompter.populateSongPicker();
+        WLS.ChurchPrompter.renderPreview();
       }
       if (viewName === 'dashboard') {
         WLS.Dashboard.render();

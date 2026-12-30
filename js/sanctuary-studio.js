@@ -78,6 +78,7 @@
       label: 'Live Presentation',
       sidebar: 'live-control',
       tabs: [
+        { view: 'prompter', label: 'Live Prompter' },
         { view: 'live-control', label: 'Console' },
         { view: 'service-planner', label: 'Service Order' },
         { view: 'dual-screen', label: 'Dual Screen' },
@@ -133,8 +134,9 @@
       this.hookActivityEvents();
       this.renderDashboardEnhancements();
 
-      // Initialize Bible Studio
+      // Initialize Bible Studio & Instant ChurchPrompter-style Live Prompter
       if (WLS.BibleStudio) WLS.BibleStudio.init();
+      if (WLS.ChurchPrompter) WLS.ChurchPrompter.init();
       this.syncNavigationUI('dashboard');
 
       document.getElementById('sidebarOpenProjectorBtn')?.addEventListener('click', () => {

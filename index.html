@@ -19,7 +19,7 @@
 
   <!-- Application Styles -->
   <link rel="stylesheet" href="css/style.css?v=3.0">
-  <link rel="stylesheet" href="css/sanctuary-theme.css?v=3.0">
+  <link rel="stylesheet" href="css/sanctuary-theme.css?v=3.5">
   <link rel="stylesheet" href="css/responsive.css?v=3.0">
 </head>
 <body>
@@ -1692,6 +1692,113 @@
                   <span class="badge text-bg-dark border border-secondary-subtle">Auto-Saved</span>
                 </div>
                 <div id="s2ThemeGrid" class="s2-theme-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== INSTANT LIVE PROMPTER (ChurchPrompter Style) ==================== -->
+        <section id="view-prompter" class="wls-view">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h2 class="h5 fw-bold mb-0">Live Prompter</h2>
+              <div class="small text-secondary">Blank line = new slide • Click any slide to project live on Monitor 2 • Press <strong>D</strong> for Default screen</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span id="cpStatusBadge" class="badge text-bg-secondary">READY</span>
+              <button id="cpOpenProjectorBtn" class="btn btn-primary btn-sm" type="button"><i class="bi bi-display me-1"></i>Open Monitor 2</button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- LEFT: Paste Script / Load Song -->
+            <div class="col-lg-4">
+              <div class="wls-card h-100 d-flex flex-column">
+                <label for="cpSongPicker" class="s2-section-label mb-1">Load Song (Optional)</label>
+                <select id="cpSongPicker" class="form-select form-select-sm mb-2"></select>
+                <label for="cpRawInput" class="s2-section-label mb-1">Lyrics Script (Blank line = New Slide)</label>
+                <textarea id="cpRawInput" class="form-control flex-grow-1 s2-tamil mb-2" rows="13" placeholder="Paste Tamil, Tanglish or English lyrics here. Leave an empty line between slides."></textarea>
+                <div class="row g-2 align-items-center">
+                  <div class="col-8">
+                    <input id="cpChordInput" type="text" class="form-control form-control-sm font-monospace" placeholder="Corner Chord (e.g. G, Am7, D/F#)">
+                  </div>
+                  <div class="col-4">
+                    <div class="form-check form-switch mb-0">
+                      <input id="cpShowChordCheck" class="form-check-input" type="checkbox" checked>
+                      <label class="form-check-label small" for="cpShowChordCheck">Show</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CENTER: Clickable Live Slides -->
+            <div class="col-lg-4">
+              <div class="wls-card h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="s2-section-label">Click Slide to Project</span>
+                  <span id="cpSlideCountLabel" class="small text-secondary font-monospace">0 slides</span>
+                </div>
+                <div id="cpSlidesList" class="flex-grow-1" style="max-height:520px;overflow-y:auto;padding-right:4px;"></div>
+              </div>
+            </div>
+
+            <!-- RIGHT: Live 16:9 Output, Sizing & Seasonal Presets -->
+            <div class="col-lg-4">
+              <div class="wls-card mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="s2-section-label">Monitor Output Preview</span>
+                  <span class="small text-secondary">16:9</span>
+                </div>
+                <div id="cpLivePreviewBox" class="cp-live-preview mb-3"></div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <button id="cpPrevBtn" class="btn btn-outline-light btn-sm w-100 py-2" type="button"><i class="bi bi-arrow-left me-1"></i>Prev</button>
+                  </div>
+                  <div class="col-6">
+                    <button id="cpNextBtn" class="btn btn-primary btn-sm w-100 py-2" type="button">Next<i class="bi bi-arrow-right ms-1"></i></button>
+                  </div>
+                  <div class="col-3"><button id="cpDefaultBtn" class="btn btn-outline-warning btn-sm w-100" type="button" title="Default Screen (D)">Def (D)</button></div>
+                  <div class="col-3"><button id="cpBlackBtn" class="btn btn-outline-danger btn-sm w-100" type="button" title="Blackout (B)">Black</button></div>
+                  <div class="col-3"><button id="cpClearBtn" class="btn btn-outline-info btn-sm w-100" type="button" title="Clear Text (C)">Clear</button></div>
+                  <div class="col-3"><button id="cpLiveBtn" class="btn btn-outline-success btn-sm w-100" type="button" title="Restore Live (R)">Live</button></div>
+                </div>
+              </div>
+
+              <div class="wls-card">
+                <div class="s2-section-label mb-2">Sizing &amp; Seasonal Themes</div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label for="cpSizeModeSelect" class="small text-secondary">Size Mode</label>
+                    <select id="cpSizeModeSelect" class="form-select form-select-sm">
+                      <option value="auto">Auto Fit</option>
+                      <option value="manual">Manual</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label for="cpAlignSelect" class="small text-secondary">Align</label>
+                    <select id="cpAlignSelect" class="form-select form-select-sm">
+                      <option value="center">Center</option>
+                      <option value="left">Left</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label for="cpFontSizeRange" class="small text-secondary">Manual Font Size (<span id="cpFontSizeVal">48px</span>)</label>
+                    <input id="cpFontSizeRange" type="range" class="form-range" min="26" max="84" step="2" value="48">
+                  </div>
+                </div>
+                <div id="cpColorPresets" class="d-flex flex-wrap gap-1 mb-2"></div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label for="cpBgColorInput" class="small text-secondary d-block">Background</label>
+                    <input id="cpBgColorInput" type="color" class="form-control form-control-color w-100" value="#000000">
+                  </div>
+                  <div class="col-6">
+                    <label for="cpTextColorInput" class="small text-secondary d-block">Text Color</label>
+                    <input id="cpTextColorInput" type="color" class="form-control form-control-color w-100" value="#FFFFFF">
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -3370,7 +3477,8 @@
   <script defer src="js/song-generator.js?v=3.3"></script>
   <script defer src="js/dashboard.js?v=3.0"></script>
   <script defer src="js/bible-studio.js?v=3.0"></script>
-  <script defer src="js/app.js?v=3.1"></script>
-  <script defer src="js/sanctuary-studio.js?v=3.1"></script>
+  <script defer src="js/church-prompter.js?v=3.5"></script>
+  <script defer src="js/app.js?v=3.5"></script>
+  <script defer src="js/sanctuary-studio.js?v=3.5"></script>
 </body>
 </html>

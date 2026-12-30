@@ -512,16 +512,24 @@
     },
 
     openProjectorWindow() {
+      // Ensure operator pushes current active slide before/when opening display
+      if (WLS.Presentation && typeof WLS.Presentation.broadcastToPopout === 'function' && WLS.Presentation.slides?.length && !this.state.currentSlide) {
+        try { WLS.Presentation.broadcastToPopout(true); } catch (_) {}
+      }
+
       if (this.projectorWindow && !this.projectorWindow.closed) {
         this.projectorWindow.focus();
         this.publishState({});
+        this._placeOnExternalScreen(this.projectorWindow, 'Projector');
         return this.projectorWindow;
       }
-      // Open Audience Projector Display in its own dedicated browser TAB (no popup window features)
-      const win = global.open('./projector.html', 'WLS_Projector_Tab');
+
+      // Open synchronously inside user gesture as a DETACHED popup window (so it can move to external monitor)
+      const feat = 'popup=yes,width=1280,height=720,menubar=no,toolbar=no,location=no,status=no,resizable=yes';
+      const win = global.open('./projector.html', 'WLS_Projector_Window', feat);
       if (!win) {
         if (WLS.toast) {
-          WLS.toast('Pop-up blocked! Allow pop-ups or open projector.html manually in a new tab.', 'warning');
+          WLS.toast('Pop-up blocked! Allow pop-ups for this site in your browser address bar, then click Projector Display again.', 'warning');
         }
         return null;
       }
@@ -531,7 +539,35 @@
         this.postEnvelope({ type: 'STATE_UPDATE', from: this.windowId, payload: this.state });
         this.emitConnectionStatus();
       }, 250);
+
+      // Automatically move & resize onto connected external monitor if browser exposes Multi-Screen API
+      this._placeOnExternalScreen(win, 'Projector');
       return win;
+    },
+
+    async _placeOnExternalScreen(win, label = 'Display') {
+      try {
+        if (typeof global.getScreenDetails === 'function') {
+          const details = await global.getScreenDetails();
+          const screens = Array.from(details.screens || []);
+          const ext = screens.find((s) => !s.isPrimary) || null;
+          if (ext && win && !win.closed) {
+            try {
+              win.moveTo(ext.availLeft ?? ext.left ?? 0, ext.availTop ?? ext.top ?? 0);
+              win.resizeTo(ext.availWidth ?? ext.width ?? 1280, ext.availHeight ?? ext.height ?? 720);
+              WLS.toast(`${label} moved to external monitor (${ext.width}×${ext.height}). Click inside & press F for Fullscreen.`, 'success');
+              return true;
+            } catch (_) {}
+          } else if (screens.length <= 1) {
+            WLS.toast(`Only 1 display detected by browser. Check OS Display Settings (Extend Mode) or drag the ${label} window to your monitor and press F.`, 'info');
+            return false;
+          }
+        }
+      } catch (_) {
+        // Permission denied or unsupported (Safari/Firefox) — show clear manual drag guide
+      }
+      WLS.toast(`${label} window opened. Drag it to your connected monitor & press F for Fullscreen.`, 'info');
+      return false;
     },
 
     openStageWindow() {

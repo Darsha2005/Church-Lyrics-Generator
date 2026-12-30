@@ -663,12 +663,22 @@
     });
     document.getElementById('topNewSongBtn')?.addEventListener('click', () => WLS.Songs.handleNewSong());
     document.getElementById('topPresentBtn')?.addEventListener('click', () => {
-      WLS.navigateTo('presentation');
-      WLS.Presentation.enterFullscreen();
+      if (WLS.Presentation && typeof WLS.Presentation.broadcastToPopout === 'function') {
+        WLS.Presentation.broadcastToPopout(true);
+      }
+      if (WLS.LiveSync) {
+        WLS.LiveSync.openProjectorWindow();
+      }
+      WLS.navigateTo('live-control');
     });
     document.getElementById('sidebarPresentBtn')?.addEventListener('click', () => {
-      WLS.navigateTo('presentation');
-      WLS.Presentation.enterFullscreen();
+      if (WLS.Presentation && typeof WLS.Presentation.broadcastToPopout === 'function') {
+        WLS.Presentation.broadcastToPopout(true);
+      }
+      if (WLS.LiveSync) {
+        WLS.LiveSync.openProjectorWindow();
+      }
+      WLS.navigateTo('live-control');
     });
 
     // Initialize Modules

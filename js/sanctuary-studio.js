@@ -138,6 +138,10 @@
       this.syncNavigationUI('dashboard');
 
       document.getElementById('sidebarOpenProjectorBtn')?.addEventListener('click', () => {
+        // Push currently active slide first so the monitor never sits on empty waiting screen
+        if (WLS.Presentation && WLS.Presentation.slides?.length && !WLS.LiveSync?.state?.currentSlide) {
+          try { WLS.Presentation.broadcastToPopout(true); } catch (_) {}
+        }
         WLS.LiveSync?.openProjectorWindow();
       });
 

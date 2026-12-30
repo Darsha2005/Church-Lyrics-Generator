@@ -170,6 +170,56 @@
       });
 
       // Formatting Inspector
+      // Professional style presets: built-in looks plus user-saved formatting profiles.
+      const builtInStyles = {
+        classic: { textColor: '#FFFFFF', bgMode: 'black', bgValue: '#000000', tamilFontSize: 40, tanglishFontSize: 48, lineSpacing: 1.5, letterSpacing: 0, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
+        gold: { textColor: '#FDE68A', bgMode: 'assets/images/bg-midnight-aurora.svg', bgValue: 'assets/images/bg-midnight-aurora.svg', tamilFontSize: 42, tanglishFontSize: 48, lineSpacing: 1.55, letterSpacing: 0.3, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
+        calm: { textColor: '#FFF7E6', bgMode: 'assets/images/bg-warm-sanctuary.svg', bgValue: 'assets/images/bg-warm-sanctuary.svg', tamilFontSize: 40, tanglishFontSize: 46, lineSpacing: 1.6, letterSpacing: 0, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true },
+        modern: { textColor: '#FFFFFF', bgMode: 'assets/images/bg-deep-cosmos.svg', bgValue: 'assets/images/bg-deep-cosmos.svg', tamilFontSize: 42, tanglishFontSize: 46, lineSpacing: 1.45, letterSpacing: 0.2, fontWeight: '700', alignment: 'center', valign: 'center', textShadow: true }
+      };
+      document.querySelectorAll('#fmtQuickPresets [data-style-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const style = builtInStyles[btn.dataset.stylePreset];
+          if (!style) return;
+          this.patchFormatting(style);
+          this.renderFormattingControls();
+          this.renderPreview();
+          WLS.toast('Professional style applied.', 'success');
+        });
+      });
+      const presetStorageKey = 'wls_editor_style_presets_v1';
+      const readStylePresets = () => { try { const value = JSON.parse(localStorage.getItem(presetStorageKey) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch (_) { return {}; } };
+      const refreshStylePresetSelect = () => {
+        const select = document.getElementById('fmtSavedPresetSelect');
+        if (!select) return;
+        const presets = readStylePresets();
+        const current = select.value;
+        select.innerHTML = '<option value="">My saved presets</option>' + Object.keys(presets).sort().map((name) => `<option value="${WLS.escapeHtml(name)}">${WLS.escapeHtml(name)}</option>`).join('');
+        if (presets[current]) select.value = current;
+      };
+      refreshStylePresetSelect();
+      document.getElementById('fmtSavePresetBtn')?.addEventListener('click', () => {
+        const name = window.prompt('Name this style preset (e.g. Sunday Worship):');
+        if (!name || !name.trim()) return;
+        const presets = readStylePresets();
+        presets[name.trim().slice(0, 40)] = WLS.clone(this.getCurrentSong()?.formatting || {});
+        try { localStorage.setItem(presetStorageKey, JSON.stringify(presets)); refreshStylePresetSelect(); document.getElementById('fmtSavedPresetSelect').value = name.trim().slice(0, 40); WLS.toast('Style preset saved on this device.', 'success'); }
+        catch (_) { WLS.toast('Could not save preset. Browser storage may be full.', 'error'); }
+      });
+      document.getElementById('fmtSavedPresetSelect')?.addEventListener('change', (e) => {
+        const preset = readStylePresets()[e.target.value];
+        if (!preset) return;
+        this.patchFormatting(preset); this.renderFormattingControls(); this.renderPreview();
+        WLS.toast('Saved style loaded.', 'success');
+      });
+      document.getElementById('fmtDeletePresetBtn')?.addEventListener('click', () => {
+        const select = document.getElementById('fmtSavedPresetSelect'); const name = select?.value;
+        if (!name) { WLS.toast('Select a saved preset first.', 'info'); return; }
+        const presets = readStylePresets(); delete presets[name];
+        localStorage.setItem(presetStorageKey, JSON.stringify(presets)); refreshStylePresetSelect();
+        WLS.toast('Saved preset deleted.', 'info');
+      });
+
       document.getElementById('fmtTamilFont')?.addEventListener('change', (e) => {
         this.patchFormatting({ tamilFont: e.target.value });
       });
@@ -181,11 +231,28 @@
       document.getElementById('fmtTamilFontSize')?.addEventListener('input', (e) => {
         const val = Number(e.target.value);
         document.getElementById('fmtTamilSizeVal').textContent = val;
+        const numeric = document.getElementById('fmtTamilFontSizeNumber');
+        if (numeric) numeric.value = val;
         this.patchFormatting({ tamilFontSize: val });
       });
 
       document.getElementById('fmtTanglishFontSize')?.addEventListener('input', (e) => {
         const val = Number(e.target.value);
+        document.getElementById('fmtTanglishSizeVal').textContent = val;
+        const numeric = document.getElementById('fmtTanglishFontSizeNumber');
+        if (numeric) numeric.value = val;
+        this.patchFormatting({ tanglishFontSize: val });
+      });
+      // Numeric font-size fields stay in sync with the sliders.
+      document.getElementById('fmtTamilFontSizeNumber')?.addEventListener('input', (e) => {
+        const val = Math.min(72, Math.max(24, Number(e.target.value) || 40));
+        document.getElementById('fmtTamilFontSize').value = val;
+        document.getElementById('fmtTamilSizeVal').textContent = val;
+        this.patchFormatting({ tamilFontSize: val });
+      });
+      document.getElementById('fmtTanglishFontSizeNumber')?.addEventListener('input', (e) => {
+        const val = Math.min(76, Math.max(24, Number(e.target.value) || 48));
+        document.getElementById('fmtTanglishFontSize').value = val;
         document.getElementById('fmtTanglishSizeVal').textContent = val;
         this.patchFormatting({ tanglishFontSize: val });
       });
@@ -291,6 +358,17 @@
 
       document.getElementById('fmtBgColor')?.addEventListener('input', (e) => {
         this.patchFormatting({ bgMode: 'custom-color', bgValue: e.target.value });
+      });
+      document.querySelectorAll('#fmtBgColorSwatches [data-bg-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const color = btn.dataset.bgColor;
+          const picker = document.getElementById('fmtBgColor');
+          const preset = document.getElementById('fmtBgPreset');
+          if (picker) picker.value = color;
+          if (preset) preset.value = 'custom-color';
+          document.getElementById('fmtCustomColorWrap')?.classList.remove('d-none');
+          this.patchFormatting({ bgMode: 'custom-color', bgValue: color });
+        });
       });
 
       document.getElementById('fmtBgImageInput')?.addEventListener('change', (e) => {
@@ -683,8 +761,12 @@
 
       document.getElementById('fmtTamilFontSize').value = tamilSize;
       document.getElementById('fmtTamilSizeVal').textContent = tamilSize;
+      const tamilNumber = document.getElementById('fmtTamilFontSizeNumber');
+      if (tamilNumber) tamilNumber.value = tamilSize;
       document.getElementById('fmtTanglishFontSize').value = tanglishSize;
       document.getElementById('fmtTanglishSizeVal').textContent = tanglishSize;
+      const tanglishNumber = document.getElementById('fmtTanglishFontSizeNumber');
+      if (tanglishNumber) tanglishNumber.value = tanglishSize;
       document.getElementById('fmtLineHeight').value = lineSpacing;
       document.getElementById('fmtLineHeightVal').textContent = lineSpacing.toFixed(1);
 

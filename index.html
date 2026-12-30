@@ -592,6 +592,24 @@
                     <button id="editorResetStyleBtn" class="btn btn-link btn-sm text-decoration-none p-0" type="button">Reset Defaults</button>
                   </div>
 
+                  <div class="border border-secondary-subtle rounded-3 p-2 mb-3 bg-black bg-opacity-25">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <div><div class="small fw-semibold text-light"><i class="bi bi-stars text-warning me-1"></i>Professional Style Presets</div><small class="text-secondary">Apply a ready-made worship look or save your own.</small></div>
+                      <span class="badge text-bg-success">PRO</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-2" id="fmtQuickPresets">
+                      <button type="button" class="btn btn-sm btn-outline-warning" data-style-preset="classic">Classic White</button>
+                      <button type="button" class="btn btn-sm btn-outline-warning" data-style-preset="gold">Royal Gold</button>
+                      <button type="button" class="btn btn-sm btn-outline-warning" data-style-preset="calm">Calm Ivory</button>
+                      <button type="button" class="btn btn-sm btn-outline-warning" data-style-preset="modern">Modern Clean</button>
+                    </div>
+                    <div class="input-group input-group-sm">
+                      <select id="fmtSavedPresetSelect" class="form-select" aria-label="Saved style presets"><option value="">My saved presets</option></select>
+                      <button id="fmtSavePresetBtn" class="btn btn-outline-success" type="button" title="Save current style"><i class="bi bi-bookmark-plus"></i> Save</button>
+                      <button id="fmtDeletePresetBtn" class="btn btn-outline-danger" type="button" title="Delete selected preset"><i class="bi bi-trash"></i></button>
+                    </div>
+                  </div>
+
                   <div class="row g-2">
                     <div class="col-6">
                       <label for="fmtTamilFont" class="form-label small text-secondary mb-1">Tamil Font</label>
@@ -619,6 +637,14 @@
                     <div class="col-6">
                       <label for="fmtTanglishFontSize" class="form-label small text-secondary mb-1">Tanglish Size (<span id="fmtTanglishSizeVal">48</span>px)</label>
                       <input id="fmtTanglishFontSize" type="range" class="form-range" min="24" max="76" step="2" value="48">
+                    </div>
+                    <div class="col-6">
+                      <label for="fmtTamilFontSizeNumber" class="form-label small text-secondary mb-1">Tamil Size (px)</label>
+                      <input id="fmtTamilFontSizeNumber" type="number" class="form-control form-control-sm" min="24" max="72" step="2" value="40">
+                    </div>
+                    <div class="col-6">
+                      <label for="fmtTanglishFontSizeNumber" class="form-label small text-secondary mb-1">Tanglish Size (px)</label>
+                      <input id="fmtTanglishFontSizeNumber" type="number" class="form-control form-control-sm" min="24" max="76" step="2" value="48">
                     </div>
 
                     <div class="col-6">
@@ -721,9 +747,19 @@
                       </select>
                     </div>
 
-                    <div id="fmtCustomColorWrap" class="col-6 d-none">
-                      <label for="fmtBgColor" class="form-label small text-secondary mb-1">Background Color</label>
-                      <input id="fmtBgColor" type="color" class="form-control form-control-color w-100" value="#000000">
+                    <div id="fmtCustomColorWrap" class="col-12 d-none">
+                      <label for="fmtBgColor" class="form-label small text-secondary mb-1">Preview Background Color</label>
+                      <div class="d-flex align-items-center flex-wrap gap-2">
+                        <input id="fmtBgColor" type="color" class="form-control form-control-color" value="#000000" title="Choose preview background color">
+                        <div class="d-flex flex-wrap gap-1" id="fmtBgColorSwatches">
+                          <button type="button" class="btn btn-sm border" data-bg-color="#000000" style="background:#000000;color:#fff" title="Black">Black</button>
+                          <button type="button" class="btn btn-sm border" data-bg-color="#101827" style="background:#101827;color:#fff" title="Navy">Navy</button>
+                          <button type="button" class="btn btn-sm border" data-bg-color="#17352B" style="background:#17352B;color:#fff" title="Forest">Forest</button>
+                          <button type="button" class="btn btn-sm border" data-bg-color="#3B1F2B" style="background:#3B1F2B;color:#fff" title="Burgundy">Wine</button>
+                          <button type="button" class="btn btn-sm border" data-bg-color="#FFFFFF" style="background:#FFFFFF;color:#111" title="White">White</button>
+                        </div>
+                      </div>
+                      <small class="text-secondary">Choose a preset or pick any custom colour. Preview updates instantly.</small>
                     </div>
 
                     <div id="fmtCustomImageWrap" class="col-12 d-none">

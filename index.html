@@ -1987,6 +1987,86 @@
 
         <!-- ==================== 10. DUAL SCREEN & STAGE SYNC VIEW ==================== -->
         <section id="view-dual-screen" class="wls-view">
+          <!-- Dual-Monitor Projection Engine Control & Settings -->
+          <div id="peDisconnectBanner" class="alert alert-warning d-none py-2 px-3 small mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>External Monitor Disconnected</strong> — Your current song and slide remain safely preserved. Reconnect the cable to restore projection automatically.
+          </div>
+
+          <div class="wls-card mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <h3 class="h6 fw-semibold mb-0"><i class="bi bi-display me-2 text-primary"></i>Independent Dual-Monitor Projection Station</h3>
+                <span id="peOutputStatusPill" class="badge text-bg-secondary">Projector Window Closed</span>
+                <span id="peFreezeBadge" class="badge text-bg-warning text-dark d-none">OUTPUT FROZEN</span>
+                <span id="peWakeBadge" class="badge text-bg-dark border border-secondary-subtle">Wake Lock Off</span>
+              </div>
+              <span id="pePermissionBadge" class="badge text-bg-dark border border-secondary-subtle">Click Detect Displays</span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button id="peLaunchBtn" class="btn btn-primary btn-sm" type="button"><i class="bi bi-box-arrow-up-right me-1"></i>Launch Projector Window</button>
+              <button id="peDetectDisplaysBtn" class="btn btn-outline-light btn-sm" type="button"><i class="bi bi-arrow-repeat me-1"></i>Detect Displays</button>
+              <button id="pePauseBtn" class="btn btn-outline-warning btn-sm" type="button"><i class="bi bi-pause-fill me-1"></i>Freeze Output</button>
+              <button id="peResumeBtn" class="btn btn-warning text-dark btn-sm d-none" type="button"><i class="bi bi-play-fill me-1"></i>Resume Live</button>
+              <button id="peBlackoutBtn" class="btn btn-outline-danger btn-sm" type="button">Blackout (B)</button>
+              <button id="peClearBtn" class="btn btn-outline-info btn-sm" type="button">Clear Text</button>
+              <button id="peRestoreBtn" class="btn btn-outline-success btn-sm" type="button">Restore Live</button>
+              <button id="peEmergencyBtn" class="btn btn-danger btn-sm" type="button">Emergency Blank</button>
+              <button id="peStopBtn" class="btn btn-outline-secondary btn-sm ms-auto" type="button"><i class="bi bi-stop-circle me-1"></i>Stop Projection</button>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-lg-5">
+                <div class="s2-section-label mb-2">Connected Displays (Real OS Detection)</div>
+                <div id="peDisplaysList"></div>
+                <div class="small text-secondary mt-2" style="font-size:0.73rem;">
+                  <i class="bi bi-info-circle me-1"></i>Switching apps, minimizing the main window, or changing tabs keeps the external projector alive. (Closing the entire Chrome app process stops browser windows; reopening restores the last slide.)
+                </div>
+              </div>
+              <div class="col-lg-7">
+                <div class="s2-section-label mb-2">Projection Settings</div>
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <label for="peTargetDisplaySelect" class="small text-secondary">Target Display</label>
+                    <select id="peTargetDisplaySelect" class="form-select form-select-sm"></select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="peAspectSelect" class="small text-secondary">Aspect Ratio</label>
+                    <select id="peAspectSelect" class="form-select form-select-sm">
+                      <option value="16:9">16:9</option>
+                      <option value="4:3">4:3</option>
+                      <option value="fill">Fill Screen</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="peTransitionSelect" class="small text-secondary">Transition</label>
+                    <select id="peTransitionSelect" class="form-select form-select-sm">
+                      <option value="fade">Fade</option>
+                      <option value="rise">Rise</option>
+                      <option value="dissolve">Soft</option>
+                      <option value="cut">Cut</option>
+                    </select>
+                  </div>
+                  <div class="col-md-8">
+                    <label for="peMarginsRange" class="small text-secondary">Slide Safe Margins (<span id="peMarginsVal">44px</span>)</label>
+                    <input id="peMarginsRange" type="range" class="form-range" min="0" max="120" step="4" value="44">
+                  </div>
+                  <div class="col-md-4">
+                    <label for="peBlackoutKeyInput" class="small text-secondary">Blackout Key</label>
+                    <input id="peBlackoutKeyInput" type="text" class="form-control form-control-sm font-monospace text-center" maxlength="1" value="b">
+                  </div>
+                  <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                    <div class="form-check form-switch"><input id="peEnabledCheck" class="form-check-input" type="checkbox" checked><label class="form-check-label small" for="peEnabledCheck">Enabled</label></div>
+                    <div class="form-check form-switch"><input id="peShowMetaCheck" class="form-check-input" type="checkbox" checked><label class="form-check-label small" for="peShowMetaCheck">Corner Title</label></div>
+                    <div class="form-check form-switch"><input id="peAutoReconnectCheck" class="form-check-input" type="checkbox" checked><label class="form-check-label small" for="peAutoReconnectCheck">Auto-Reconnect</label></div>
+                    <div class="form-check form-switch"><input id="peAutoFsCheck" class="form-check-input" type="checkbox" checked><label class="form-check-label small" for="peAutoFsCheck">Auto-Fullscreen</label></div>
+                    <div class="form-check form-switch"><input id="peKeepAwakeCheck" class="form-check-input" type="checkbox" checked><label class="form-check-label small" for="peKeepAwakeCheck">Keep Awake</label></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="wls-view-header mb-3">
             <div>
               <h2 class="h4 fw-bold mb-1">Dual Screen &amp; Stage Monitor Sync</h2>
@@ -3456,7 +3536,7 @@
   <!-- Modular Application Scripts -->
   <script defer src="js/app-db.js?v=3.0"></script>
   <script defer src="js/storage.js?v=3.0"></script>
-  <script defer src="js/live-sync.js?v=3.2"></script>
+  <script defer src="js/live-sync.js?v=4.0"></script>
   <script defer src="js/songs.js?v=3.0"></script>
   <script defer src="js/editor.js?v=3.0"></script>
   <script defer src="js/presentation.js?v=3.0"></script>
@@ -3478,7 +3558,8 @@
   <script defer src="js/dashboard.js?v=3.0"></script>
   <script defer src="js/bible-studio.js?v=3.0"></script>
   <script defer src="js/church-prompter.js?v=3.5"></script>
-  <script defer src="js/app.js?v=3.5"></script>
-  <script defer src="js/sanctuary-studio.js?v=3.5"></script>
+  <script defer src="js/projection-engine.js?v=4.0"></script>
+  <script defer src="js/app.js?v=4.0"></script>
+  <script defer src="js/sanctuary-studio.js?v=4.0"></script>
 </body>
 </html>

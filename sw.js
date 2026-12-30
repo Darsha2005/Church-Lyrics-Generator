@@ -2,7 +2,7 @@
    SANCTUARY 2.0 — Offline PWA Service Worker (Cache v4)
    ========================================================================== */
 
-const CACHE_NAME = 'sanctuary-2-cache-v9';
+const CACHE_NAME = 'sanctuary-2-cache-v10';
 const APP_SHELL = [
   './',
   './index.html',

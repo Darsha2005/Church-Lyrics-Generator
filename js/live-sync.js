@@ -438,22 +438,20 @@
       };
     },
 
-    publishState(partial = {}) {
-      const next = Object.assign({}, this.state, partial, {
+    publishState(partial = {}, forceBypassFreeze = false) {
+      // When output is FROZEN/PAUSED, do not overwrite live slide content (operator can edit/browse freely!)
+      const isFrozen = Boolean(this.state.outputFrozen && !forceBypassFreeze && partial.outputFrozen !== false);
+      const next = Object.assign({}, this.state, isFrozen ? {} : partial, {
         version: (this.state.version || 0) + 1,
         updatedAt: Date.now()
       });
-      if (partial.countdown) {
-        next.countdown = Object.assign({}, this.state.countdown, partial.countdown);
-      }
-      if (partial.overlay) {
-        next.overlay = Object.assign({}, this.state.overlay, partial.overlay);
-      }
-      if (partial.chordOverlay) {
-        next.chordOverlay = Object.assign({}, this.state.chordOverlay, partial.chordOverlay);
-      }
-      if (partial.remoteSession) {
-        next.remoteSession = Object.assign({}, this.state.remoteSession, partial.remoteSession);
+      if (partial.outputFrozen !== undefined) next.outputFrozen = Boolean(partial.outputFrozen);
+      if (partial.projectionConfig) next.projectionConfig = Object.assign({}, this.state.projectionConfig || {}, partial.projectionConfig);
+      if (!isFrozen) {
+        if (partial.countdown) next.countdown = Object.assign({}, this.state.countdown, partial.countdown);
+        if (partial.overlay) next.overlay = Object.assign({}, this.state.overlay, partial.overlay);
+        if (partial.chordOverlay) next.chordOverlay = Object.assign({}, this.state.chordOverlay, partial.chordOverlay);
+        if (partial.remoteSession) next.remoteSession = Object.assign({}, this.state.remoteSession, partial.remoteSession);
       }
       if (WLS.Storage && WLS.Storage.state) {
         const settings = WLS.Storage.getSettings();

@@ -592,6 +592,10 @@
         WLS.ChurchPrompter.populateSongPicker();
         WLS.ChurchPrompter.renderPreview();
       }
+      if (viewName === 'dual-screen' && WLS.ProjectionEngine) {
+        WLS.ProjectionEngine.renderDisplays();
+        WLS.ProjectionEngine.renderStatus();
+      }
       if (viewName === 'dashboard') {
         WLS.Dashboard.render();
       }

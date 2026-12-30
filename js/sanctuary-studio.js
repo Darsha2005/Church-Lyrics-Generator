@@ -134,9 +134,10 @@
       this.hookActivityEvents();
       this.renderDashboardEnhancements();
 
-      // Initialize Bible Studio & Instant ChurchPrompter-style Live Prompter
+      // Initialize Bible Studio, Live Prompter & Dual-Monitor Projection Engine
       if (WLS.BibleStudio) WLS.BibleStudio.init();
       if (WLS.ChurchPrompter) WLS.ChurchPrompter.init();
+      if (WLS.ProjectionEngine) WLS.ProjectionEngine.init();
       this.syncNavigationUI('dashboard');
 
       document.getElementById('sidebarOpenProjectorBtn')?.addEventListener('click', () => {

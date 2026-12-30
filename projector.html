@@ -7,9 +7,14 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=3.4">
   <style>
+    :root {
+      --proj-trans-ms: 420ms;
+      --proj-gold: #d6b26e;
+    }
+
     html, body {
       width: 100%;
       height: 100%;
@@ -20,6 +25,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      user-select: none;
+    }
+
+    body.proj-cursor-hidden,
+    body.proj-cursor-hidden * {
+      cursor: none !important;
     }
 
     .wls-projector-frame {
@@ -28,34 +39,137 @@
       height: min(100vh, calc(100vw * 9 / 16));
       background: #000000;
       overflow: hidden;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.9);
     }
 
-    #projectorStageContent {
+    /* Dual-buffer crossfade layers for silky zero-flicker worship transitions */
+    .proj-slide-layer {
       position: absolute;
       inset: 0;
+      z-index: 2;
+      opacity: 0;
+      will-change: opacity, transform, filter;
+      pointer-events: none;
+    }
+    .proj-slide-layer.is-active {
+      opacity: 1;
+      z-index: 3;
+      transform: translate3d(0, 0, 0);
+      filter: blur(0px);
     }
 
+    /* Transition modes */
+    body[data-transition="fade"] .proj-slide-layer {
+      transition: opacity var(--proj-trans-ms) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-transition="rise"] .proj-slide-layer {
+      transform: translate3d(0, 18px, 0);
+      transition: opacity var(--proj-trans-ms) cubic-bezier(0.22, 1, 0.36, 1),
+                  transform var(--proj-trans-ms) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-transition="rise"] .proj-slide-layer.is-active {
+      transform: translate3d(0, 0, 0);
+    }
+    body[data-transition="dissolve"] .proj-slide-layer {
+      filter: blur(8px);
+      transform: scale(1.015);
+      transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 520ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-transition="dissolve"] .proj-slide-layer.is-active {
+      filter: blur(0px);
+      transform: scale(1);
+    }
+    body[data-transition="cut"] .proj-slide-layer {
+      transition: none;
+    }
+
+    /* Broadcast-grade typography & optical legibility */
+    .wls-projector-frame .wls-slide-text,
+    .wls-projector-frame .wls-slide-next-cue,
+    .wls-projector-frame .wls-slide-title-heading,
+    .wls-projector-frame .wls-slide-end-word {
+      text-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.88),
+        0 8px 28px rgba(0, 0, 0, 0.72),
+        0 20px 56px rgba(0, 0, 0, 0.48) !important;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Subtle cinema vignette to keep focus centered on lyrics */
+    .proj-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.48) 100%);
+    }
+
+    /* Velvet blackout curtain — smooth AV-switcher fade to black */
+    #projBlackoutCurtain {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #projBlackoutCurtain.is-on {
+      opacity: 1;
+    }
+
+    /* Subtle lower-right song metadata tag (optional, worship-safe) */
+    #projMetaBadge {
+      position: absolute;
+      right: 2.8%;
+      bottom: 2.6%;
+      z-index: 12;
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      font-size: clamp(10px, 1.05vw, 15px);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: rgba(244, 243, 239, 0.48);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      transition: opacity 280ms ease;
+      max-width: 55%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #projMetaBadge.is-hidden { opacity: 0; }
+
+    /* Lower third banner */
     #projectorLowerThird {
       position: absolute;
       bottom: 4.5%;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 20;
-      background: rgba(10, 14, 23, 0.94);
-      border: 1px solid rgba(212, 175, 55, 0.42);
-      border-left: 5px solid #d4af37;
-      color: #f5f3ee;
-      padding: 12px 28px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: clamp(16px, 2.1vw, 30px);
+      z-index: 18;
+      background: rgba(11, 13, 18, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(214, 178, 110, 0.38);
+      border-left: 4px solid var(--proj-gold);
+      color: #f4f3ef;
+      padding: 12px 30px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: clamp(16px, 2.05vw, 28px);
       white-space: nowrap;
       max-width: 88%;
       overflow: hidden;
       text-overflow: ellipsis;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
     }
 
+    /* Ambient breathing waiting/standby screen */
+    @keyframes projBreathe {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
     .wls-projector-waiting {
       width: 100%;
       height: 100%;
@@ -63,115 +177,216 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      color: #cbd5e1;
+      gap: 16px;
+      color: #f4f3ef;
       text-align: center;
-      background: radial-gradient(circle at center, rgba(212, 175, 55, 0.12), #05070c 68%);
-      padding: 32px;
+      background: radial-gradient(ellipse at 50% 44%, rgba(214, 178, 110, 0.14) 0%, #07080b 52%, #000000 84%);
+      padding: 40px;
     }
-
-    .wls-projector-waiting img {
-      width: 92px;
-      height: 92px;
+    .wls-projector-waiting .proj-standby-logo {
+      width: clamp(68px, 7vw, 108px);
+      height: clamp(68px, 7vw, 108px);
       border-radius: 22px;
-      border: 1px solid rgba(212, 175, 55, 0.4);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(214, 178, 110, 0.42);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 60px rgba(214, 178, 110, 0.12);
+      animation: projBreathe 5.5s ease-in-out infinite;
+    }
+    .proj-standby-rule {
+      width: 64px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--proj-gold), transparent);
+      opacity: 0.75;
+    }
+    .proj-standby-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(11px, 1.05vw, 14px);
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--proj-gold);
+      opacity: 0.85;
     }
 
-    /* Hidden at rest for pure audience view; appears on hover or focus inside bar */
+    /* Ultra-clean hover-only pro control bar (completely invisible during worship) */
     .wls-projector-hoverbar {
       position: fixed;
-      top: 12px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 50;
+      z-index: 60;
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(11, 14, 23, 0.94);
-      border: 1px solid rgba(212, 175, 55, 0.42);
+      gap: 6px;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      background: rgba(12, 13, 18, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214, 178, 110, 0.3);
       border-radius: 999px;
-      padding: 6px 14px;
-      color: #f5f3ee;
+      padding: 6px 12px;
+      color: #f4f3ef;
       font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
-      font-size: 12px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      font-size: 11.5px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.24s ease;
     }
-
     body:hover .wls-projector-hoverbar,
     .wls-projector-hoverbar:focus-within {
-      opacity: 0.96;
+      opacity: 0.98;
     }
-
     body.is-fs .wls-projector-hoverbar {
-      display: none;
+      display: none !important;
     }
 
     .wls-proj-ctrl-btn {
-      background: rgba(255, 255, 255, 0.08);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f3ef;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       padding: 4px 10px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      transition: all 0.14s ease;
     }
-
-    .wls-proj-ctrl-btn:hover {
-      background: rgba(250, 204, 21, 0.2);
-      border-color: #facc15;
-      color: #facc15;
+    .wls-proj-ctrl-btn:hover,
+    .wls-proj-ctrl-btn.is-active {
+      background: rgba(214, 178, 110, 0.2);
+      border-color: var(--proj-gold);
+      color: var(--proj-gold);
     }
-
-    .wls-proj-song-select {
-      background: #090b10;
-      color: #f8fafc;
-      border: 1px solid rgba(250, 204, 21, 0.4);
+    .wls-proj-ctrl-btn.btn-black-live {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    .wls-proj-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--proj-gold);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+    .wls-proj-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    .wls-proj-song-select,
+    .wls-proj-trans-select {
+      background: #090a0d;
+      color: #f4f3ef;
+      border: 1px solid rgba(214, 178, 110, 0.32);
       border-radius: 999px;
       padding: 4px 10px;
-      font-size: 12px;
-      max-width: 240px;
+      font-size: 11.5px;
       outline: none;
     }
+    .wls-proj-song-select { max-width: 185px; }
   </style>
 </head>
-<body>
-  <div id="projectorHoverBar" class="wls-projector-hoverbar" aria-label="Audience Display Quick Controls">
-    <button id="projPrevSongBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Song">&#9664;&#9664; Song</button>
-    <select id="projSongSelect" class="wls-proj-song-select" aria-label="Change Song on Audience Projector"></select>
-    <button id="projNextSongBtn" class="wls-proj-ctrl-btn" type="button" title="Next Song">Song &#9654;&#9654;</button>
-    <button id="projPrevSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Slide (Left Arrow)">&#9664; Prev</button>
-    <button id="projNextSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Next Slide (Right Arrow)">Next &#9654;</button>
-    <button id="projSendExtBtn" class="wls-proj-ctrl-btn" type="button" title="Send Fullscreen to External Monitor">Monitor 2 ↗</button>
-    <button id="projectorFsBtn" class="wls-proj-ctrl-btn" type="button" title="Toggle Fullscreen (F)">Fullscreen (F)</button>
+<body data-transition="fade">
+  <!-- Hover-only Pro Operator Transport Bar -->
+  <div id="projectorHoverBar" class="wls-projector-hoverbar" aria-label="Projector Controls">
+    <button id="projPrevSongBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Song">&#9664;&#9664;</button>
+    <select id="projSongSelect" class="wls-proj-song-select" aria-label="Select Song"></select>
+    <button id="projNextSongBtn" class="wls-proj-ctrl-btn" type="button" title="Next Song">&#9654;&#9654;</button>
+    <span class="wls-proj-sep"></span>
+    <button id="projPrevSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Previous Slide (←)">&#9664;</button>
+    <span id="projSlideCounter" class="wls-proj-counter">0 / 0</span>
+    <button id="projNextSlideBtn" class="wls-proj-ctrl-btn" type="button" title="Next Slide (→ / Space)">&#9654;</button>
+    <span class="wls-proj-sep"></span>
+    <select id="projTransSelect" class="wls-proj-trans-select" title="Slide Transition">
+      <option value="fade">Fade</option>
+      <option value="rise">Rise</option>
+      <option value="dissolve">Soft</option>
+      <option value="cut">Cut</option>
+    </select>
+    <button id="projMetaToggleBtn" class="wls-proj-ctrl-btn is-active" type="button" title="Toggle corner song title">Meta</button>
+    <button id="projBlackBtn" class="wls-proj-ctrl-btn btn-black-live" type="button" title="Smooth Blackout (B)">Black</button>
+    <button id="projClearBtn" class="wls-proj-ctrl-btn" type="button" title="Clear Lyrics (C)">Clear</button>
+    <button id="projRestoreBtn" class="wls-proj-ctrl-btn" type="button" title="Restore Live (R)">Live</button>
+    <span class="wls-proj-sep"></span>
+    <button id="projSendExtBtn" class="wls-proj-ctrl-btn" type="button" title="Fullscreen on External Monitor">Monitor 2 ↗</button>
+    <button id="projectorFsBtn" class="wls-proj-ctrl-btn" type="button" title="Fullscreen (F)">FS</button>
   </div>
 
+  <!-- 16:9 Cinema Projector Output Frame -->
   <main class="wls-projector-frame" id="projectorFrame" aria-label="Projector Audience Display">
     <div id="projectorMotionBgLayer" style="position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;"></div>
-    <div id="projectorStageContent" class="wls-slide-content" style="z-index:2;"></div>
-    <div id="projectorLowerThird" class="d-none" style="display: none;"></div>
+    <div id="projLayerA" class="proj-slide-layer wls-slide-content is-active"></div>
+    <div id="projLayerB" class="proj-slide-layer wls-slide-content"></div>
+    <div class="proj-vignette"></div>
+    <div id="projMetaBadge" class="is-hidden"></div>
+    <div id="projectorLowerThird" style="display: none;"></div>
+    <div id="projBlackoutCurtain"></div>
   </main>
 
-  <script src="js/app-db.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/live-sync.js"></script>
+  <script src="js/app-db.js?v=3.4"></script>
+  <script src="js/storage.js?v=3.4"></script>
+  <script src="js/live-sync.js?v=3.4"></script>
   <script>
     (function (global) {
       'use strict';
 
-      const stageEl = document.getElementById('projectorStageContent');
+      const layerA = document.getElementById('projLayerA');
+      const layerB = document.getElementById('projLayerB');
       const motionBgEl = document.getElementById('projectorMotionBgLayer');
       const lowerThirdEl = document.getElementById('projectorLowerThird');
+      const curtainEl = document.getElementById('projBlackoutCurtain');
+      const metaEl = document.getElementById('projMetaBadge');
+      const counterEl = document.getElementById('projSlideCounter');
       const fsBtn = document.getElementById('projectorFsBtn');
       const songSel = document.getElementById('projSongSelect');
+      const transSel = document.getElementById('projTransSelect');
+      const metaBtn = document.getElementById('projMetaToggleBtn');
+
+      let activeLayer = 'A';
+      let lastSlideSig = '';
       let latestState = null;
       let countdownTick = null;
       let activeBgKey = '';
       let cachedBgUrls = new Map();
+      let cursorTimer = null;
+
+      // Load persisted projector preferences
+      let transition = localStorage.getItem('s2_proj_transition') || 'fade';
+      let showMeta = localStorage.getItem('s2_proj_show_meta') !== '0';
+      document.body.setAttribute('data-transition', transition);
+      if (transSel) transSel.value = transition;
+      if (metaBtn) metaBtn.classList.toggle('is-active', showMeta);
+
+      function getFrontBack() {
+        return activeLayer === 'A'
+          ? { front: layerA, back: layerB, nextId: 'B' }
+          : { front: layerB, back: layerA, nextId: 'A' };
+      }
+
+      function computeSlideSignature(state) {
+        if (!state) return 'empty';
+        const s = state.currentSlide;
+        if (!s) return `wait|${state.churchName}|${state.screenMode}`;
+        return [
+          state.screenMode,
+          state.contentKind,
+          s.type,
+          s.text || '',
+          s.nextCueText || '',
+          s.titleText || '',
+          s.tamilText || '',
+          s.englishText || '',
+          s.reference || '',
+          s.endWordText || '',
+          s.bgMode || '',
+          s.bgValue || '',
+          state.fontZoom || 1,
+          state.bgScrim ?? 0.35
+        ].join('|');
+      }
 
       async function syncPersistentMotionBackground(bgSpec, screenMode) {
         if (!motionBgEl) return;
@@ -182,12 +397,10 @@
           }
           return;
         }
-
         let resolvedUrl = bgSpec.dataUrl || bgSpec.src || '';
-        if (!resolvedUrl && bgSpec.id && global.WLS && global.WLS.AppDB) {
-          if (cachedBgUrls.has(bgSpec.id)) {
-            resolvedUrl = cachedBgUrls.get(bgSpec.id);
-          } else {
+        if (!resolvedUrl && bgSpec.id && global.WLS?.AppDB) {
+          if (cachedBgUrls.has(bgSpec.id)) resolvedUrl = cachedBgUrls.get(bgSpec.id);
+          else {
             try {
               const rec = await global.WLS.AppDB.get('backgrounds', bgSpec.id);
               if (rec) {
@@ -197,12 +410,7 @@
             } catch (_) {}
           }
         }
-
-        if (!resolvedUrl) {
-          motionBgEl.innerHTML = '';
-          activeBgKey = '';
-          return;
-        }
+        if (!resolvedUrl) { motionBgEl.innerHTML = ''; activeBgKey = ''; return; }
 
         const sig = `${bgSpec.id || resolvedUrl}|${bgSpec.mediaType}`;
         const filterCss = `brightness(${bgSpec.brightness ?? 100}%) contrast(${bgSpec.contrast ?? 100}%) blur(${bgSpec.blur ?? 0}px)`;
@@ -215,67 +423,159 @@
           const mediaNode = document.createElement(bgSpec.mediaType === 'video' ? 'video' : 'img');
           mediaNode.src = resolvedUrl;
           if (bgSpec.mediaType === 'video') {
-            mediaNode.autoplay = true;
-            mediaNode.loop = true;
-            mediaNode.muted = true;
-            mediaNode.playsInline = true;
-          } else {
-            mediaNode.alt = '';
-          }
-          mediaNode.style.cssText = 'width:100%;height:100%;display:block;object-fit:' + fit + ';filter:' + filterCss + ';opacity:' + opacityVal + ';';
+            mediaNode.autoplay = true; mediaNode.loop = true; mediaNode.muted = true; mediaNode.playsInline = true;
+          } else mediaNode.alt = '';
+          mediaNode.style.cssText = `width:100%;height:100%;display:block;object-fit:${fit};filter:${filterCss};opacity:${opacityVal};`;
           motionBgEl.appendChild(mediaNode);
 
           const scrimNode = document.createElement('div');
           scrimNode.id = 'projMotionDarkScrim';
-          scrimNode.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,' + ((bgSpec.darkOverlay ?? 35) / 100) + ');';
+          scrimNode.style.cssText = `position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,${(bgSpec.darkOverlay ?? 35) / 100});`;
           motionBgEl.appendChild(scrimNode);
 
           const gradNode = document.createElement('div');
           gradNode.id = 'projMotionGrad';
-          gradNode.className = 'wls-motion-bg-gradient grad-' + (bgSpec.gradientOverlay || 'none');
+          gradNode.className = `wls-motion-bg-gradient grad-${bgSpec.gradientOverlay || 'none'}`;
           motionBgEl.appendChild(gradNode);
         } else {
           const mediaNode = motionBgEl.firstElementChild;
-          if (mediaNode) {
-            mediaNode.style.filter = filterCss;
-            mediaNode.style.opacity = String(opacityVal);
-            mediaNode.style.objectFit = fit;
-          }
+          if (mediaNode) { mediaNode.style.filter = filterCss; mediaNode.style.opacity = String(opacityVal); mediaNode.style.objectFit = fit; }
           const scrimNode = document.getElementById('projMotionDarkScrim');
           if (scrimNode) scrimNode.style.background = `rgba(0,0,0,${(bgSpec.darkOverlay ?? 35) / 100})`;
-          const gradNode = document.getElementById('projMotionGrad');
-          if (gradNode) gradNode.className = `wls-motion-bg-gradient grad-${bgSpec.gradientOverlay || 'none'}`;
         }
       }
 
-      // Ensure local song library is accessible locally even if opened standalone
-      if (global.WLS && global.WLS.Storage && !global.WLS.Storage.state) {
-        global.WLS.Storage.init();
-      }
+      if (global.WLS?.Storage && !global.WLS.Storage.state) global.WLS.Storage.init();
 
       function populateSongDropdown(currentTitle) {
-        if (!songSel || !global.WLS || !global.WLS.Storage) return;
+        if (!songSel || !global.WLS?.Storage) return;
         const songs = global.WLS.Storage.getSongs();
         songSel.innerHTML = songs
-          .map(function (s) {
-            const selected = currentTitle && s.title === currentTitle ? ' selected' : '';
-            return '<option value="' + s.id.replace(/"/g, '&quot;') + '"' + selected + '>' + s.title.replace(/</g, '&lt;') + '</option>';
-          })
+          .map((s) => `<option value="${s.id.replace(/"/g, '&quot;')}" ${currentTitle && s.title === currentTitle ? 'selected' : ''}>${s.title.replace(/</g, '&lt;')}</option>`)
           .join('');
       }
 
+      function renderWaitingHtml(state) {
+        const name = (state?.churchName || 'Grace Sanctuary').replace(/</g, '&lt;');
+        const logo = state?.churchLogo || 'assets/icons/logo.svg';
+        return (
+          '<div class="wls-projector-waiting">' +
+          `<img src="${logo}" alt="Logo" class="proj-standby-logo">` +
+          `<div style="font-size:clamp(26px,3.2vw,48px);font-weight:700;letter-spacing:-0.015em;color:#f4f3ef;">${name}</div>` +
+          '<div class="proj-standby-rule"></div>' +
+          '<div class="proj-standby-sub">Sanctuary 2.0 • Ready to Present</div>' +
+          '</div>'
+        );
+      }
+
+      function paintIntoLayer(layerEl, state) {
+        const cd = state.countdown || {};
+        const showCountdown = state.screenMode === 'live' && (cd.showOnProjector || state.contentKind === 'countdown');
+        const activeBg = state.currentBackground || state.currentSlide?.motionBg || null;
+        const motionOpts = activeBg ? Object.assign({}, activeBg, { mediaType: activeBg.mediaType }) : null;
+
+        if (state.screenMode === 'clear') {
+          global.WLS.Formatter.renderSlideToContainer(layerEl, state.currentSlide, 'clear', {
+            bgScrim: state.bgScrim, motionBg: motionOpts, externalVideoManaged: Boolean(activeBg)
+          });
+        } else if (state.screenMode === 'logo') {
+          global.WLS.Formatter.renderSlideToContainer(layerEl, state.currentSlide, 'logo', {
+            churchName: state.churchName, churchLogo: state.churchLogo, motionBg: motionOpts, externalVideoManaged: Boolean(activeBg)
+          });
+        } else if (showCountdown) {
+          global.WLS.Formatter.renderCountdownToContainer(layerEl, cd, {
+            churchName: state.churchName, churchLogo: state.churchLogo
+          });
+        } else if (state.currentSlide) {
+          global.WLS.Formatter.renderSlideToContainer(layerEl, state.currentSlide, 'live', {
+            fontZoom: state.fontZoom || 1,
+            bgScrim: state.bgScrim !== undefined ? state.bgScrim : 0.35,
+            churchName: state.churchName,
+            churchLogo: state.churchLogo,
+            motionBg: motionOpts,
+            externalVideoManaged: Boolean(activeBg)
+          });
+          if (activeBg) {
+            const vEl = layerEl.querySelector('.wls-virtual-slide');
+            if (vEl) { vEl.style.backgroundColor = 'transparent'; vEl.style.backgroundImage = 'none'; }
+          }
+        } else {
+          layerEl.innerHTML = renderWaitingHtml(state);
+        }
+      }
+
+      function renderState(state, forceCountdown = false) {
+        latestState = state;
+        populateSongDropdown(state?.songTitle);
+        if (!state) {
+          layerA.innerHTML = renderWaitingHtml(null);
+          layerA.classList.add('is-active');
+          return;
+        }
+
+        // Slide counter
+        if (counterEl) {
+          counterEl.textContent = state.totalSlides ? `${state.slideNumber || 0} / ${state.totalSlides}` : '0 / 0';
+        }
+
+        // Velvet blackout curtain
+        const isBlack = state.screenMode === 'blank' || state.screenMode === 'blackout';
+        curtainEl.classList.toggle('is-on', isBlack);
+
+        // Background sync
+        const activeBg = state.currentBackground || state.currentSlide?.motionBg || null;
+        syncPersistentMotionBackground(activeBg, state.screenMode);
+
+        // Subtle corner metadata (worship-safe, hidden on title/blackout/clear)
+        if (metaEl) {
+          const isTitle = state.currentSlide?.type === 'title';
+          const text = state.currentSlide && !isBlack && state.screenMode !== 'clear' && !isTitle
+            ? [state.songTitle, state.sectionLabel, state.totalSlides ? `${state.slideNumber}/${state.totalSlides}` : ''].filter(Boolean).join('  •  ')
+            : '';
+          metaEl.textContent = text;
+          metaEl.classList.toggle('is-hidden', !showMeta || !text);
+        }
+
+        // Lower third
+        if (state.showLowerThird && state.lowerThirdText && !isBlack) {
+          lowerThirdEl.style.display = 'block';
+          lowerThirdEl.textContent = state.lowerThirdText;
+        } else {
+          lowerThirdEl.style.display = 'none';
+          lowerThirdEl.textContent = '';
+        }
+
+        if (isBlack) return; // Keep existing slide softly behind black curtain
+
+        const sig = computeSlideSignature(state);
+        if (!forceCountdown && sig === lastSlideSig) return;
+        lastSlideSig = sig;
+
+        // If countdown tick, paint directly in active layer without crossfade jitter
+        if (forceCountdown) {
+          const { front } = getFrontBack();
+          paintIntoLayer(front, state);
+          return;
+        }
+
+        // Dual-layer silky crossfade!
+        const { front, back, nextId } = getFrontBack();
+        paintIntoLayer(back, state);
+        requestAnimationFrame(() => {
+          back.classList.add('is-active');
+          front.classList.remove('is-active');
+          activeLayer = nextId;
+        });
+      }
+
       function projectSongLocallyFallback(songId, slideIndex) {
-        if (!global.WLS || !global.WLS.Storage) return;
+        if (!global.WLS?.Storage) return;
         const song = global.WLS.Storage.getSongById(songId);
         if (!song) return;
         const settings = global.WLS.Storage.getSettings();
         const slides = global.WLS.Formatter.buildSongSlides(song, settings, 'both');
         if (!slides.length) return;
         const idx = Math.max(0, Math.min(slideIndex || 0, slides.length - 1));
-        const songs = global.WLS.Storage.getSongs();
-        const sPos = songs.findIndex(function (x) { return x.id === songId; });
-        const upcoming = sPos !== -1 && songs[sPos + 1] ? songs[sPos + 1].title : '';
-
         global.WLS.LiveSync.publishState({
           contentKind: 'lyrics',
           screenMode: 'live',
@@ -285,157 +585,77 @@
           totalSlides: slides.length,
           songTitle: song.title,
           sectionLabel: slides[idx].sectionLabel || 'Slide',
-          upcomingSongTitle: upcoming,
-          deckModeLabel: 'Tamil + Tanglish',
           churchName: settings.churchName || 'Grace Sanctuary',
           churchLogo: settings.logo || 'assets/icons/logo.svg',
-          countdown: Object.assign({}, (global.WLS.LiveSync.state && global.WLS.LiveSync.state.countdown) || {}, { showOnProjector: false })
+          countdown: Object.assign({}, global.WLS.LiveSync.state?.countdown || {}, { showOnProjector: false })
         });
       }
 
-      function renderWaitingScreen(state) {
-        const churchName = (state && state.churchName) || 'Worship Lyrics Studio';
-        const logoSrc = (state && state.churchLogo) || 'assets/icons/logo.svg';
-        stageEl.innerHTML =
-          '<div class="wls-projector-waiting">' +
-          '  <img src="' + logoSrc + '" alt="Church Logo">' +
-          '  <div style="font-size:clamp(22px,2.8vw,42px);font-weight:800;color:#ffffff;">' + churchName.replace(/</g, '&lt;') + '</div>' +
-          '  <div style="font-size:15px;color:#facc15;letter-spacing:0.12em;text-transform:uppercase;">Audience Projector Tab Connected • Select a Song or Slide</div>' +
-          '</div>';
-      }
-
-      function renderState(state) {
-        latestState = state;
-        populateSongDropdown(state && state.songTitle);
-        if (!state) {
-          renderWaitingScreen(null);
-          return;
-        }
-
-        const cd = state.countdown || {};
-        const showCountdown = state.screenMode === 'live' && (cd.showOnProjector || state.contentKind === 'countdown');
-        const activeBg = state.currentBackground || (state.currentSlide && state.currentSlide.motionBg) || null;
-        const motionOpts = activeBg ? Object.assign({}, activeBg, { mediaType: activeBg.mediaType }) : null;
-
-        syncPersistentMotionBackground(activeBg, state.screenMode);
-
-        if (state.screenMode === 'blank' || state.screenMode === 'blackout') {
-          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'blackout', {});
-        } else if (state.screenMode === 'clear') {
-          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'clear', {
-            bgScrim: state.bgScrim,
-            motionBg: motionOpts,
-            externalVideoManaged: Boolean(activeBg)
-          });
-        } else if (state.screenMode === 'logo') {
-          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'logo', {
-            churchName: state.churchName,
-            churchLogo: state.churchLogo,
-            motionBg: motionOpts,
-            externalVideoManaged: Boolean(activeBg)
-          });
-        } else if (showCountdown) {
-          global.WLS.Formatter.renderCountdownToContainer(stageEl, cd, {
-            churchName: state.churchName,
-            churchLogo: state.churchLogo
-          });
-        } else if (state.currentSlide) {
-          global.WLS.Formatter.renderSlideToContainer(stageEl, state.currentSlide, 'live', {
-            fontZoom: state.fontZoom || 1,
-            bgScrim: state.bgScrim !== undefined ? state.bgScrim : 0.35,
-            churchName: state.churchName,
-            churchLogo: state.churchLogo,
-            motionBg: motionOpts,
-            externalVideoManaged: Boolean(activeBg)
-          });
-          if (activeBg) {
-            const vEl = stageEl.querySelector('.wls-virtual-slide');
-            if (vEl) {
-              vEl.style.backgroundColor = 'transparent';
-              vEl.style.backgroundImage = 'none';
-            }
-          }
-        } else {
-          renderWaitingScreen(state);
-        }
-
-        if (state.showLowerThird && state.lowerThirdText && state.screenMode !== 'blank' && state.screenMode !== 'blackout') {
-          lowerThirdEl.style.display = 'block';
-          lowerThirdEl.textContent = state.lowerThirdText;
-        } else {
-          lowerThirdEl.style.display = 'none';
-          lowerThirdEl.textContent = '';
-        }
-      }
-
-      function ensureCountdownInterval() {
-        clearInterval(countdownTick);
-        countdownTick = setInterval(function () {
-          if (!latestState || !latestState.countdown) return;
-          const cd = latestState.countdown;
-          if ((cd.showOnProjector || latestState.contentKind === 'countdown') && cd.status === 'running') {
-            renderState(latestState);
-          }
-        }, 250);
-      }
-
       function toggleFullscreen() {
-        const docEl = document.documentElement;
-        if (!document.fullscreenElement) {
-          if (docEl.requestFullscreen) docEl.requestFullscreen().catch(function () {});
-        } else if (document.exitFullscreen) {
-          document.exitFullscreen().catch(function () {});
-        }
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
       }
 
-      songSel?.addEventListener('change', function (e) {
-        const id = e.target.value;
-        if (!id) return;
-        global.WLS.LiveSync.sendCommand('selectSong', { songId: id, slideIndex: 0 });
-        projectSongLocallyFallback(id, 0);
+      // Controls
+      transSel?.addEventListener('change', (e) => {
+        transition = e.target.value;
+        document.body.setAttribute('data-transition', transition);
+        localStorage.setItem('s2_proj_transition', transition);
       });
-
-      document.getElementById('projPrevSongBtn')?.addEventListener('click', function () {
+      metaBtn?.addEventListener('click', () => {
+        showMeta = !showMeta;
+        localStorage.setItem('s2_proj_show_meta', showMeta ? '1' : '0');
+        metaBtn.classList.toggle('is-active', showMeta);
+        if (latestState) renderState(latestState);
+      });
+      document.getElementById('projBlackBtn')?.addEventListener('click', () => {
+        global.WLS.LiveSync.sendCommand('blank');
+        global.WLS.LiveSync.publishState({ screenMode: 'blank' });
+      });
+      document.getElementById('projClearBtn')?.addEventListener('click', () => {
+        global.WLS.LiveSync.sendCommand('clear');
+        global.WLS.LiveSync.publishState({ screenMode: 'clear' });
+      });
+      document.getElementById('projRestoreBtn')?.addEventListener('click', () => {
+        global.WLS.LiveSync.sendCommand('restore');
+        global.WLS.LiveSync.publishState({ screenMode: 'live' });
+      });
+      songSel?.addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        global.WLS.LiveSync.sendCommand('selectSong', { songId: e.target.value, slideIndex: 0 });
+        projectSongLocallyFallback(e.target.value, 0);
+      });
+      document.getElementById('projPrevSongBtn')?.addEventListener('click', () => {
         const songs = global.WLS.Storage.getSongs();
         if (!songs.length) return;
-        const curIdx = songs.findIndex(function (s) { return s.id === songSel.value; });
-        const prevIdx = curIdx > 0 ? curIdx - 1 : songs.length - 1;
+        const i = songs.findIndex((s) => s.id === songSel.value);
         global.WLS.LiveSync.sendCommand('prevSong');
-        projectSongLocallyFallback(songs[prevIdx].id, 0);
+        projectSongLocallyFallback(songs[i > 0 ? i - 1 : songs.length - 1].id, 0);
       });
-
-      document.getElementById('projNextSongBtn')?.addEventListener('click', function () {
+      document.getElementById('projNextSongBtn')?.addEventListener('click', () => {
         const songs = global.WLS.Storage.getSongs();
         if (!songs.length) return;
-        const curIdx = songs.findIndex(function (s) { return s.id === songSel.value; });
-        const nextIdx = curIdx !== -1 && curIdx < songs.length - 1 ? curIdx + 1 : 0;
+        const i = songs.findIndex((s) => s.id === songSel.value);
         global.WLS.LiveSync.sendCommand('nextSong');
-        projectSongLocallyFallback(songs[nextIdx].id, 0);
+        projectSongLocallyFallback(songs[i !== -1 && i < songs.length - 1 ? i + 1 : 0].id, 0);
       });
-
-      document.getElementById('projPrevSlideBtn')?.addEventListener('click', function () {
+      document.getElementById('projPrevSlideBtn')?.addEventListener('click', () => {
         global.WLS.LiveSync.sendCommand('prevSlide');
-        const curNum = Number((latestState && latestState.slideNumber) || 1);
-        if (songSel && songSel.value && curNum > 1) {
-          projectSongLocallyFallback(songSel.value, curNum - 2);
-        }
+        const n = Number(latestState?.slideNumber || 1);
+        if (songSel?.value && n > 1 && latestState?.deckModeLabel !== 'SLIDE GENERATOR') projectSongLocallyFallback(songSel.value, n - 2);
       });
-
-      document.getElementById('projNextSlideBtn')?.addEventListener('click', function () {
+      document.getElementById('projNextSlideBtn')?.addEventListener('click', () => {
         global.WLS.LiveSync.sendCommand('nextSlide');
-        const curNum = Number((latestState && latestState.slideNumber) || 1);
-        const total = Number((latestState && latestState.totalSlides) || 1);
-        if (songSel && songSel.value && curNum < total) {
-          projectSongLocallyFallback(songSel.value, curNum);
-        }
+        const n = Number(latestState?.slideNumber || 1);
+        const t = Number(latestState?.totalSlides || 1);
+        if (songSel?.value && n < t && latestState?.deckModeLabel !== 'SLIDE GENERATOR') projectSongLocallyFallback(songSel.value, n);
       });
-
       fsBtn.addEventListener('click', toggleFullscreen);
-      document.getElementById('projSendExtBtn')?.addEventListener('click', async function () {
+      document.getElementById('projSendExtBtn')?.addEventListener('click', async () => {
         try {
           if (typeof window.getScreenDetails === 'function') {
             const details = await window.getScreenDetails();
-            const ext = Array.from(details.screens || []).find(function (s) { return !s.isPrimary; });
+            const ext = Array.from(details.screens || []).find((s) => !s.isPrimary);
             if (ext) {
               try {
                 window.moveTo(ext.availLeft ?? ext.left ?? 0, ext.availTop ?? ext.top ?? 0);
@@ -448,38 +668,54 @@
         } catch (_) {}
         toggleFullscreen();
       });
-      document.addEventListener('keydown', function (e) {
-        const tag = (e.target && e.target.tagName) || '';
-        if (tag === 'SELECT') return;
-        if (e.key === 'f' || e.key === 'F') {
-          e.preventDefault();
-          toggleFullscreen();
-        } else if (e.key === 'ArrowRight' || e.key === ' ') {
-          e.preventDefault();
-          document.getElementById('projNextSlideBtn')?.click();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          document.getElementById('projPrevSlideBtn')?.click();
-        }
-      });
-      document.addEventListener('fullscreenchange', function () {
-        document.body.classList.toggle('is-fs', Boolean(document.fullscreenElement));
-        if (global.WLS && global.WLS.Formatter) {
-          setTimeout(function () {
-            global.WLS.Formatter.scaleVirtualSlide(stageEl);
-          }, 50);
-        }
-      });
-      window.addEventListener('resize', function () {
-        if (global.WLS && global.WLS.Formatter) {
-          global.WLS.Formatter.scaleVirtualSlide(stageEl);
+
+      // Double-click canvas for instant fullscreen
+      document.getElementById('projectorFrame')?.addEventListener('dblclick', toggleFullscreen);
+
+      // Hide cursor cleanly during fullscreen worship
+      document.addEventListener('mousemove', () => {
+        document.body.classList.remove('proj-cursor-hidden');
+        clearTimeout(cursorTimer);
+        if (document.fullscreenElement) {
+          cursorTimer = setTimeout(() => document.body.classList.add('proj-cursor-hidden'), 2200);
         }
       });
 
+      // Keyboard shortcuts directly inside projector window
+      document.addEventListener('keydown', (e) => {
+        if ((e.target && e.target.tagName) === 'SELECT') return;
+        const k = e.key.toLowerCase();
+        if (k === 'f') { e.preventDefault(); toggleFullscreen(); }
+        else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); document.getElementById('projNextSlideBtn')?.click(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); document.getElementById('projPrevSlideBtn')?.click(); }
+        else if (k === 'b') { e.preventDefault(); document.getElementById('projBlackBtn')?.click(); }
+        else if (k === 'c') { e.preventDefault(); document.getElementById('projClearBtn')?.click(); }
+        else if (k === 'r') { e.preventDefault(); document.getElementById('projRestoreBtn')?.click(); }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        document.body.classList.toggle('is-fs', Boolean(document.fullscreenElement));
+        if (!document.fullscreenElement) document.body.classList.remove('proj-cursor-hidden');
+        setTimeout(() => {
+          global.WLS?.Formatter?.scaleVirtualSlide(layerA);
+          global.WLS?.Formatter?.scaleVirtualSlide(layerB);
+        }, 60);
+      });
+      window.addEventListener('resize', () => {
+        global.WLS?.Formatter?.scaleVirtualSlide(layerA);
+        global.WLS?.Formatter?.scaleVirtualSlide(layerB);
+      });
+
+      clearInterval(countdownTick);
+      countdownTick = setInterval(() => {
+        if (latestState?.countdown && (latestState.countdown.showOnProjector || latestState.contentKind === 'countdown') && latestState.countdown.status === 'running') {
+          renderState(latestState, true);
+        }
+      }, 250);
+
       const initialState = global.WLS.LiveSync.init('projector');
-      global.WLS.LiveSync.subscribe(renderState);
-      renderState(initialState);
-      ensureCountdownInterval();
+      global.WLS.LiveSync.subscribe((s) => renderState(s, false));
+      renderState(initialState, false);
     })(window);
   </script>
 </body>
